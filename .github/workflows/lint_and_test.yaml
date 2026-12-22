@@ -15,7 +15,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@v6
@@ -38,8 +38,8 @@ jobs:
 
       - name: Run Pyright
         run: |
-          uv run pyright --warnings src
-          uv run pyright --warnings tests
-
+          uv run pyright src
+          uv run pyright tests
+        
       - name: Run Pytest
         run: uv run pytest

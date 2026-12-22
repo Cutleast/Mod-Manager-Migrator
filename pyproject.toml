@@ -2,19 +2,19 @@
 name = "mod-manager-migrator"
 version = "3.1.0"
 description = "Mod Manager Migrator"
-readme = "README.md"
-requires-python = ">=3.12"
 authors = [{ name = "Cutleast", email = "cutleast@gmail.com" }]
 license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.14"
 dependencies = [
-    "cutleast-core-lib",
+    "cutleast-core-lib[all]",
     "mod-manager-lib",
-    "PySide6<6.11",  # 6.11 introduced a bug with hover effects
+    "pyside6==6.11.1",  # newer versions have bugs with spinbox paddings and QSS semantics
 ]
 
 [dependency-groups]
 dev = [
-    "cx-freeze<8.6",
+    "cx-freeze",
     "md2bbcode",
     "pyfakefs",
     "pyright",
@@ -23,6 +23,7 @@ dev = [
     "pytest-mock",
     "pytest-qt",
     "ruff",
+    "types-requests",
 ]
 
 [tool.uv.workspace]
@@ -32,22 +33,52 @@ members = [
 ]
 
 [tool.uv.sources]
-cutleast-core-lib = { workspace = true }
+cutleast-core-lib = { workspace = true, editable = true }
 mod-manager-lib = { workspace = true, editable = true }
+
+[tool.ruff]
+line-length = 89
+
+[tool.ruff.lint]
+extend-select = ["D"]
+ignore = [
+    "D105",  # Missing docstring in magic method
+    "D200",  # One-line docstring should fit on one line
+    "D202",  # No blank line before function
+    "D205",  # 1 blank line required between summary line and description
+    "D212",  # Multi-line docstring summary should start at the second line
+    "D415",  # First line should end with a period
+    "DTZ007",  # Naive datetime construction
+    "PLC0414",  # Import alias does not rename original package
+    "RUF012",  # Mutable default values on class-level
+    "UP040",  # type MyTypeAlias instead of MyTypeAlias: TypeAlias (still incompatible with Nuitka)
+    "UP045",  # T | None instead of Optional[T]
+    "UP046",  # New type-parameter syntax for generic classes (still incompatible with Nuitka, see https://github.com/Nuitka/Nuitka/issues/2930)
+    "UP047",  # New type-parameter syntax for generic functions (still incompatible with Nuitka, see https://github.com/Nuitka/Nuitka/issues/2930)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"resources_rc.py" = ["D100", "D103"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
+addopts = "--ignore=core-lib --ignore=mod-manager-lib -vv"
 log_cli = true
 log_cli_level = "DEBUG"
 log_cli_format = "[%(asctime)s.%(msecs)03d][%(levelname)s][%(name)s.%(funcName)s]: %(message)s"
 
 [tool.pyright]
-include = ["src", "tests"]
-typeCheckingMode = "standard"
-exclude = ["**/__pycache__", "**/node_modules", "**/.*", ".venv"]
+venvPath = "."
+venv = ".venv"
+include = ["src", "tests", "core-lib/src"]
+typeCheckingMode = "strict"
+exclude = ["**/__pycache__", "**/*.old", "src/resources_rc.py", "**/node_modules", "**/.*", ".venv"]
 stubPath = "./stubs"
-extraPaths = ["src"]
+extraPaths = ["src", "core-lib/src", "mod-manager-lib/src"]
 
 # Check here for a full list of options: https://github.com/microsoft/pyright/blob/main/docs/configuration.md#diagnostic-settings-defaults
 deprecateTypingAliases = false
@@ -55,8 +86,9 @@ reportConstantRedefinition = true
 reportDeprecated = "warning"
 reportDuplicateImport = true
 reportIncompleteStub = "warning"
-reportIncompatibleMethodOverride = false
+reportIncompatibleMethodOverride = "warning"
 reportInconsistentConstructor = "warning"
+reportImplicitAbstractClass = "error"
 reportImplicitOverride = "warning"
 reportInvalidStubStatement = "warning"
 reportMatchNotExhaustive = false
@@ -65,7 +97,6 @@ reportMissingParameterType = "error"
 reportMissingTypeArgument = false
 reportMissingTypeStubs = false
 reportPrivateUsage = "warning"
-reportShadowedImports = "warning"
 reportTypeCommentUsage = "information"
 reportUnknownArgumentType = false
 reportUnknownLambdaType = false
