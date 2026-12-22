@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="Project" pattern="file[mod-manager-migrator]:src//*||file[mod-manager-migrator]:tests//*||file[mod-manager-migrator]:scripts//*||file[cutleast-core-lib]:src//*||file[mod-manager-lib]:src//*" />
+</component>

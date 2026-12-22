@@ -1,12 +1,26 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# User data
 /data
-/dist
+
+# Development experiments
 /experiments
-/qt_lupdate.json
+
+# Generated Qt files
 /src/resources_rc.py
-/.pytest_cache
-/.venv
-__pycache__
-*.old
+/qt_lupdate.json
+/res/loc/*.qm
+
+# Profiler and coverage results
 *.prof
-*.qm
+*.pstats
 .coverage

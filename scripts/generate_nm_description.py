@@ -13,6 +13,10 @@ from md2bbcode.main import process_readme
 
 
 def main() -> None:
+    """
+    Parses the command line arguments and runs the script.
+    """
+
     parser = argparse.ArgumentParser(
         description="Create a BBCode description for Nexus Mods"
     )
@@ -39,9 +43,16 @@ def main() -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    """
+    Runs the script with the specified arguments.
+
+    Args:
+        args (argparse.Namespace): The parsed command line arguments.
+    """
+
     markdown_text: str = Path(args.file).read_text(encoding="utf-8")
     domain: str = args.domain
-    bbcode_text: str = process_readme(markdown_text, domain)  # type: ignore
+    bbcode_text: str = process_readme(markdown_text, domain)
     Path(args.out_file).write_text(bbcode_text, encoding="utf-8")
 
 

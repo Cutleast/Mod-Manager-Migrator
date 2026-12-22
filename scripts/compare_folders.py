@@ -60,6 +60,13 @@ def scan_folder(folder: Path) -> dict[str, Path]:
 
 
 def run(args: argparse.Namespace) -> None:
+    """
+    Runs the script with the specified arguments.
+
+    Args:
+        args (argparse.Namespace): The parsed command line arguments.
+    """
+
     folder1 = Path(args.folder1).resolve()
     folder2 = Path(args.folder2).resolve()
     out_file: Path | None = Path(args.out_file) if args.out_file else None
@@ -111,6 +118,10 @@ def run(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    """
+    Parses the command line arguments and runs the script.
+    """
+
     parser = argparse.ArgumentParser(
         description="Compares two folders and lists new, deleted, and moved/renamed files."
     )

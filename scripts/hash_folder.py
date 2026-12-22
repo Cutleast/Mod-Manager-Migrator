@@ -35,6 +35,13 @@ def calculate_hash(file_path: Path) -> str:
 
 
 def run(args: argparse.Namespace) -> None:
+    """
+    Runs the script with the specified arguments.
+
+    Args:
+        args (argparse.Namespace): The parsed command line arguments.
+    """
+
     folder = Path(args.folder).resolve()
     out_file: Path = (
         Path(args.out_file) if args.out_file else Path(f"{folder.name}.json")
@@ -54,7 +61,7 @@ def run(args: argparse.Namespace) -> None:
             path: Path = futures[future]
             try:
                 files[str(path)] = future.result()
-            except Exception as ex:
+            except OSError as ex:
                 print(f"Failed to hash '{path}'!")
                 traceback.print_exception(type(ex), ex, ex.__traceback__)
 
@@ -66,6 +73,10 @@ def run(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    """
+    Parses the command line arguments and runs the script.
+    """
+
     parser = argparse.ArgumentParser(
         description="Indexes a folder and calculates the hashes of all files within."
     )

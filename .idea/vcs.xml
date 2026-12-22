@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AgentCommitMessageProject"><![CDATA[{
+  "mode": "CUSTOM",
+  "instruction": "Describe the change in a short concise phrase. No description, only the most important change as a name."
+}]]></component>
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/core-lib" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/mod-manager-lib" vcs="Git" />
+  </component>
+</project>

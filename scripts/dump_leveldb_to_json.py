@@ -7,15 +7,19 @@ Script to dump a Vortex database to a JSON file.
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-from src.core.utilities.leveldb import LevelDB
+from mod_manager_lib.core.mod_manager.vortex.leveldb import LevelDB
 
 
 def run(args: argparse.Namespace) -> None:
+    """
+    Runs the script with the specified arguments.
+
+    Args:
+        args (argparse.Namespace): The parsed command line arguments.
+    """
+
     db_path = Path(args.db_path or os.getenv("APPDATA") + "/Vortex/state.v2")  # type: ignore[operator]
     out_file = Path(args.out_file or "state.v2.json")
     prefix: str | None = args.prefix
@@ -30,6 +34,10 @@ def run(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    """
+    Parses the command line arguments and runs the script.
+    """
+
     parser = argparse.ArgumentParser(
         description="Dumps a Vortex database to a JSON file."
     )

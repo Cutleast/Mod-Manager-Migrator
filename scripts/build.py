@@ -1,29 +1,60 @@
 """
 Copyright (c) Cutleast
 
-Script to build the MMM executables and pack all their dependencies in one folder.
+Run this script from the project's root folder to build the standalone executable in
+`./dist`.
 """
 
 import logging
 import re
 from pathlib import Path
-from typing import Any, override
+from typing import Any, Optional, override
 
 from cutleast_core_lib.builder.backends.cx_freeze_backend import CxFreezeBackend
 from cutleast_core_lib.builder.build_config import BuildConfig
 from cutleast_core_lib.builder.build_metadata import BuildMetadata
 from cutleast_core_lib.builder.builder import Builder
 
+QT_FOLDER: Path = Path("lib") / "PySide6"
+"""The folder within the dist folder that contains the bundled Qt files."""
+
+QT_PLUGINS_FOLDER: Path = QT_FOLDER / "plugins"
+"""The folder within the dist folder that contains the bundled Qt plugins."""
+
 
 class Backend(CxFreezeBackend):
     """
-    Backend that injects the project version into the app module before building.
+    Backend that injects the project version into the app module and excludes unused Qt
+    modules.
     """
 
     # this injects the version at, e.g. `APP_VERSION: str = "development"`
-    VERSION_PATTERN: re.Pattern[str] = re.compile(
-        r'(?<=APP_VERSION: str = ")[^"]+(?=")'
-    )
+    VERSION_PATTERN: re.Pattern[str] = re.compile(r'(?<=APP_VERSION: str = ")[^"]+(?=")')
+
+    EXCLUDED_QT_MODULES: list[str] = [
+        "PySide6.QtWebEngineCore",
+        "PySide6.QtWebEngineQuick",
+        "PySide6.QtWebEngineWidgets",
+        "PySide6.QtQuick",
+        "PySide6.QtQuick3D",
+        "PySide6.QtQuickControls2",
+        "PySide6.QtQuickTest",
+        "PySide6.QtQuickWidgets",
+        "PySide6.QtQml",
+        "PySide6.QtWebView",
+        "PySide6.QtDataVisualization",
+    ]
+    """Qt modules that are not used by the app and excluded from the build."""
+
+    @override
+    def get_additional_build_options(
+        self,
+        main_module: Path,
+        exe_stem: str,
+        icon_path: Optional[Path],
+        metadata: BuildMetadata,
+    ) -> dict[str, Any]:
+        return {"excludes": Backend.EXCLUDED_QT_MODULES}
 
     @override
     def preprocess_source(self, source_folder: Path, metadata: BuildMetadata) -> None:
@@ -38,20 +69,6 @@ class Backend(CxFreezeBackend):
             f"Injected version '{metadata.project_version}' into '{app_module}'."
         )
 
-    @override
-    def get_additional_build_options(
-        self,
-        main_module: Path,
-        exe_stem: str,
-        icon_path: Path | None,
-        metadata: BuildMetadata,
-    ) -> dict[str, Any]:
-        return {
-            "include_files": [
-                (".venv/Lib/site-packages/plyvel_ci.libs", "./lib/plyvel")
-            ],
-        }
-
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
@@ -61,23 +78,16 @@ if __name__ == "__main__":
         ext_resources_json=Path("res") / "ext_resources.json",
         icon_path=Path("res") / "icons" / "mmm.ico",
         delete_list=[
-            Path("lib") / "PySide6" / "Qt6DataVisualization.dll",
-            Path("lib") / "PySide6" / "Qt6Network.dll",
-            Path("lib") / "PySide6" / "Qt6OpenGL.dll",
-            Path("lib") / "PySide6" / "Qt6OpenGLWidgets.dll",
-            Path("lib") / "PySide6" / "Qt6Pdf.dll",
-            Path("lib") / "PySide6" / "Qt6Qml.dll",
-            Path("lib") / "PySide6" / "Qt6QmlMeta.dll",
-            Path("lib") / "PySide6" / "Qt6QmlModels.dll",
-            Path("lib") / "PySide6" / "Qt6QmlWorkerScript.dll",
-            Path("lib") / "PySide6" / "Qt6Quick.dll",
-            Path("lib") / "PySide6" / "Qt6VirtualKeyboard.dll",
-            Path("lib") / "PySide6" / "QtDataVisualization.pyd",
-            Path("lib") / "PySide6" / "QtNetwork.pyd",
-            Path("lib") / "PySide6" / "QtOpenGL.pyd",
-            Path("lib") / "PySide6" / "QtOpenGLWidgets.pyd",
-            Path("lib") / "libcrypto-3.dll",
-            Path("lib") / "mfc140u.dll",
+            QT_FOLDER / "Qt6DataVisualization.dll",
+            QT_FOLDER / "Qt6Pdf.dll",
+            QT_FOLDER / "Qt6Qml.dll",
+            QT_FOLDER / "Qt6QmlMeta.dll",
+            QT_FOLDER / "Qt6QmlModels.dll",
+            QT_FOLDER / "Qt6QmlWorkerScript.dll",
+            QT_FOLDER / "Qt6Quick.dll",
+            QT_FOLDER / "Qt6VirtualKeyboard.dll",
+            QT_PLUGINS_FOLDER / "imageformats" / "qpdf.dll",
+            QT_PLUGINS_FOLDER / "platforminputcontexts" / "qtvirtualkeyboardplugin.dll",
         ],
     )
     backend = Backend()
