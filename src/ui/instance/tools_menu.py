@@ -2,18 +2,18 @@
 Copyright (c) Cutleast
 """
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, override
 
 from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
-from cutleast_core_lib.ui.widgets.menu import Menu
+from cutleast_core_lib.ui.widgets.tree_menu import TreeMenu
 from mod_manager_lib.core.instance.tool import Tool
-from PySide6.QtGui import QAction, QCursor
+from PySide6.QtGui import QAction
 
 if TYPE_CHECKING:
     from .tools_widget import ToolsWidget
 
 
-class ToolsMenu(Menu):
+class ToolsMenu(TreeMenu):
     """
     Contextmenu for ToolsWidget.
     """
@@ -35,24 +35,13 @@ class ToolsMenu(Menu):
 
         self.__parent = parent
 
+        self.expand_all_clicked.connect(self.__parent.expandAll)
+        self.collapse_all_clicked.connect(self.__parent.collapseAll)
+
         self.__init_item_actions()
         self.__init_open_actions()
 
     def __init_item_actions(self) -> None:
-        expand_all_action: QAction = self.addAction(self.tr("Expand all"))
-        IconProvider.bind_qta_icon(
-            expand_all_action, expand_all_action.setIcon, "mdi6.arrow-expand-vertical"
-        )
-        expand_all_action.triggered.connect(self.__parent.expandAll)
-
-        collapse_all_action: QAction = self.addAction(self.tr("Collapse all"))
-        IconProvider.bind_qta_icon(
-            collapse_all_action,
-            collapse_all_action.setIcon,
-            "mdi6.arrow-collapse-vertical",
-        )
-        collapse_all_action.triggered.connect(self.__parent.collapseAll)
-
         self.__uncheck_action = self.addAction(self.tr("Exclude selected tool(s)"))
         IconProvider.bind_qta_icon(
             self.__uncheck_action, self.__uncheck_action.setIcon, "mdi6.close"
@@ -84,11 +73,8 @@ class ToolsMenu(Menu):
         )
         self.__open_in_explorer_action.triggered.connect(self.__parent.open_in_explorer)
 
-    def open(self) -> None:
-        """
-        Opens the context menu at the current cursor position.
-        """
-
+    @override
+    def open(self, expandable: bool = True) -> None:
         current_item: Optional[Tool] = self.__parent.get_current_item()
 
         self.__uncheck_action.setVisible(
@@ -104,4 +90,4 @@ class ToolsMenu(Menu):
         )
         self.__open_in_explorer_action.setVisible(current_item is not None)
 
-        self.exec(QCursor.pos())
+        super().open(expandable)

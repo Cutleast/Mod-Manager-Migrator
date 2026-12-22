@@ -48,7 +48,7 @@ class MigrationSettings(SettingsPage[AppConfig]):
         vlayout.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll_widget.setLayout(vlayout)
 
-        migration_group = QGroupBox(self.tr("Migration settings"))
+        migration_group = QGroupBox(self.tr("Migration Settings"))
         vlayout.addWidget(migration_group)
 
         self.__glayout = QGridLayout()

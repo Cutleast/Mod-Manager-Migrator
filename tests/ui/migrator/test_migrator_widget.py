@@ -56,7 +56,10 @@ class TestMigratorWidget(BaseTest):
     Tests `ui.migrator.migrator_widget.MigratorWidget`.
     """
 
-    GAME_DROPDOWN: tuple[str, type[QComboBox]] = ("game_dropdown", QComboBox)
+    GAME_DROPDOWN: tuple[str, type[PlaceholderDropdown]] = (
+        "game_dropdown",
+        PlaceholderDropdown,
+    )
     """Identifier for accessing the private game_dropdown field."""
 
     SRC_SELECTOR: tuple[str, type[InstanceSelectorWidget]] = (
@@ -127,7 +130,7 @@ class TestMigratorWidget(BaseTest):
         """
 
         # given
-        game_dropdown: QComboBox = Utils.get_private_field(
+        game_dropdown: PlaceholderDropdown = Utils.get_private_field(
             widget, *TestMigratorWidget.GAME_DROPDOWN
         )
         src_selector: InstanceSelectorWidget = Utils.get_private_field(
@@ -144,9 +147,9 @@ class TestMigratorWidget(BaseTest):
         )
 
         # then
-        assert game_dropdown.currentIndex() == 0
+        assert game_dropdown.currentIndex() == -1
         assert game_dropdown.isEnabled()
-        assert game_dropdown.count() == len(GameService.get_supported_games()) + 1
+        assert game_dropdown.count() == len(GameService.get_supported_games())
         assert widget.get_selected_game() is None
         assert not src_selector.isEnabled()
         assert src_selector.get_cur_mod_manager() is None
@@ -170,7 +173,7 @@ class TestMigratorWidget(BaseTest):
 
         # given
         skyrimse: Game = GameService.get_game_by_id("skyrimse")
-        game_dropdown: QComboBox = Utils.get_private_field(
+        game_dropdown: PlaceholderDropdown = Utils.get_private_field(
             widget, *TestMigratorWidget.GAME_DROPDOWN
         )
         src_selector: InstanceSelectorWidget = Utils.get_private_field(
@@ -274,7 +277,7 @@ class TestMigratorWidget(BaseTest):
 
         # given
         skyrimse: Game = GameService.get_game_by_id("skyrimse")
-        game_dropdown: QComboBox = Utils.get_private_field(
+        game_dropdown: PlaceholderDropdown = Utils.get_private_field(
             widget, *TestMigratorWidget.GAME_DROPDOWN
         )
         src_selector: InstanceSelectorWidget = Utils.get_private_field(
@@ -297,7 +300,7 @@ class TestMigratorWidget(BaseTest):
         )
 
         # when
-        game_dropdown.setCurrentIndex(0)  # unselect game
+        game_dropdown.setCurrentIndex(-1)  # unselect game
 
         # then
         assert widget.get_selected_game() is None

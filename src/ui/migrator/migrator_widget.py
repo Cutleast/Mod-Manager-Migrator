@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Optional, override
 
 from cutleast_core_lib.ui.progress.dialog import ProgressDialog
+from cutleast_core_lib.ui.theme.manager import ThemeManager
 from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
+from cutleast_core_lib.ui.widgets.placeholder_dropdown import PlaceholderDropdown
 from cutleast_core_lib.ui.widgets.smooth_scroll_area import SmoothScrollArea
 from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from mod_manager_lib.core.exceptions import GameNotFoundError
@@ -23,7 +25,7 @@ from mod_manager_lib.ui.instance_creator.instance_creator_widget import (
 from mod_manager_lib.ui.instance_selector.instance_selector_widget import (
     InstanceSelectorWidget,
 )
-from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QIcon, QWheelEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -73,7 +75,7 @@ class MigratorWidget(SmoothScrollArea):
     """Currently loaded source instance."""
 
     __vlayout: QVBoxLayout
-    __game_dropdown: QComboBox
+    __game_dropdown: PlaceholderDropdown
 
     __src_selector: InstanceSelectorWidget
     __load_src_button: QPushButton
@@ -101,7 +103,7 @@ class MigratorWidget(SmoothScrollArea):
 
         self.__src_selector.instance_valid.connect(self.__load_src_button.setEnabled)
         self.__src_selector.changed.connect(
-            lambda: self.__load_src_button.setText(self.tr("Load selected instance..."))
+            lambda: self.__load_src_button.setText(self.tr("Load Selected Instance..."))
         )
         self.__migrate_button.clicked.connect(self.migration_started.emit)
         self.__dst_creator.instance_valid.connect(self.__migrate_button.setEnabled)
@@ -121,13 +123,13 @@ class MigratorWidget(SmoothScrollArea):
 
         self.__vlayout.addStretch()
 
+        icon_size: int = ThemeManager.get().theme.metrics.icon_xl
         arrow_down_icon = QLabel()
         arrow_down_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         IconProvider.bind_qta_icon(
             arrow_down_icon,
-            lambda icon: arrow_down_icon.setPixmap(icon.pixmap(96, 96)),
+            lambda icon: arrow_down_icon.setPixmap(icon.pixmap(icon_size, icon_size)),
             "mdi6.chevron-down",
-            scale_factor=2,
         )
         self.__vlayout.addWidget(arrow_down_icon)
 
@@ -141,30 +143,27 @@ class MigratorWidget(SmoothScrollArea):
         self.__vlayout.addLayout(hlayout)
 
         game_label = QLabel(self.tr("Game:"))
-        hlayout.addWidget(game_label)
+        hlayout.addWidget(game_label, stretch=1)
 
-        hlayout.addStretch()
-
-        self.__game_dropdown = QComboBox()
+        self.__game_dropdown = PlaceholderDropdown()
         self.__game_dropdown.installEventFilter(self)
-        self.__game_dropdown.setEditable(False)
-        self.__game_dropdown.addItem(self.tr("Please select..."))
         self.__game_dropdown.addItems(list(self.__games.keys()))
+        # setItemIcon() takes the raw index, which includes the placeholder
         for g, game in enumerate(self.__games.values(), start=1):
             self.__game_dropdown.setItemIcon(g, QIcon(f":/icons/{game.short_name}.ico"))
         self.__game_dropdown.currentTextChanged.connect(self.__on_game_select)
-        self.__game_dropdown.setFixedWidth(250)
-        hlayout.addWidget(self.__game_dropdown)
+        hlayout.addWidget(self.__game_dropdown, stretch=3)
 
     def __init_src_selector(self) -> None:
         hlayout = QHBoxLayout()
         hlayout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.__vlayout.addLayout(hlayout)
 
+        icon_size: int = ThemeManager.get().theme.metrics.icon_xl
         icon_label = QLabel()
         IconProvider.bind_qta_icon(
             icon_label,
-            lambda icon: icon_label.setPixmap(icon.pixmap(42, 42)),
+            lambda icon: icon_label.setPixmap(icon.pixmap(icon_size, icon_size)),
             "mdi6.database-export-outline",
         )
         hlayout.addWidget(icon_label)
@@ -181,9 +180,8 @@ class MigratorWidget(SmoothScrollArea):
         self.__src_selector.setDisabled(True)
         self.__vlayout.addWidget(self.__src_selector)
 
-        self.__load_src_button = QPushButton(self.tr("Load selected instance..."))
+        self.__load_src_button = QPushButton(self.tr("Load Selected Instance..."))
         self.__load_src_button.setEnabled(False)
-        self.__load_src_button.setProperty("primary", True)
         self.__load_src_button.clicked.connect(self.__load_src_instance)
         self.__vlayout.addWidget(self.__load_src_button)
 
@@ -192,16 +190,16 @@ class MigratorWidget(SmoothScrollArea):
         hlayout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.__vlayout.addLayout(hlayout)
 
+        icon_size: int = ThemeManager.get().theme.metrics.icon_xl
         icon_label = QLabel()
         IconProvider.bind_qta_icon(
             icon_label,
-            lambda icon: icon_label.setPixmap(icon.pixmap(42, 42)),
+            lambda icon: icon_label.setPixmap(icon.pixmap(icon_size, icon_size)),
             "mdi6.database-import-outline",
         )
         hlayout.addWidget(icon_label)
 
         title_label = QLabel(self.tr("Configure the destination instance:"))
-        title_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         title_label.setProperty("subtitle", True)
         hlayout.addWidget(title_label)
         self.__vlayout.addSpacing(15)
@@ -210,12 +208,11 @@ class MigratorWidget(SmoothScrollArea):
         self.__dst_instance_tab.tabBar().setExpanding(True)
         self.__dst_instance_tab.setDisabled(True)
         self.__dst_instance_tab.tabBar().installEventFilter(self)
-        self.__dst_instance_tab.setIconSize(QSize(24, 24))
         self.__vlayout.addWidget(self.__dst_instance_tab)
 
         self.__dst_creator = InstanceCreatorWidget()
         self.__dst_instance_tab.addTab(
-            self.__dst_creator, self.tr("Create new instance")
+            self.__dst_creator, self.tr("Create New Instance")
         )
         IconProvider.bind_qta_icon(
             self.__dst_creator,
@@ -226,7 +223,7 @@ class MigratorWidget(SmoothScrollArea):
         self.__dst_selector = InstanceSelectorWidget()
         self.__dst_instance_tab.addTab(
             self.__dst_selector,
-            self.tr("Select existing instance") + " " + self.tr("(Experimental)"),
+            self.tr("Select Existing Instance") + " " + self.tr("(Experimental)"),
         )
         IconProvider.bind_qta_icon(
             self.__dst_selector,
@@ -305,7 +302,7 @@ class MigratorWidget(SmoothScrollArea):
 
                 self.__game_folders[game] = folder_path
             else:
-                self.__game_dropdown.setCurrentIndex(0)
+                self.__game_dropdown.setCurrentIndex(-1)  # select placeholder
         else:
             self.__load_src_button.setText(self.tr("Instance loaded."))
             self.__load_src_button.setDisabled(True)

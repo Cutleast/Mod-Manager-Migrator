@@ -2,18 +2,18 @@
 Copyright (c) Cutleast
 """
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, override
 
 from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
-from cutleast_core_lib.ui.widgets.menu import Menu
+from cutleast_core_lib.ui.widgets.tree_menu import TreeMenu
 from mod_manager_lib.core.instance.mod import Mod
-from PySide6.QtGui import QAction, QCursor
+from PySide6.QtGui import QAction
 
 if TYPE_CHECKING:
     from .modlist_widget import ModlistWidget
 
 
-class ModlistMenu(Menu):
+class ModlistMenu(TreeMenu):
     """
     Contextmenu for ModlistWidget.
     """
@@ -35,26 +35,13 @@ class ModlistMenu(Menu):
 
         self.__parent = parent
 
+        self.expand_all_clicked.connect(self.__parent.expandAll)
+        self.collapse_all_clicked.connect(self.__parent.collapseAll)
+
         self.__init_item_actions()
         self.__init_open_actions()
 
     def __init_item_actions(self) -> None:
-        expand_all_action: QAction = self.addAction(self.tr("Expand all"))
-        IconProvider.bind_qta_icon(
-            expand_all_action, expand_all_action.setIcon, "mdi6.arrow-expand-vertical"
-        )
-        expand_all_action.triggered.connect(self.__parent.expandAll)
-
-        collapse_all_action: QAction = self.addAction(self.tr("Collapse all"))
-        IconProvider.bind_qta_icon(
-            collapse_all_action,
-            collapse_all_action.setIcon,
-            "mdi6.arrow-collapse-vertical",
-        )
-        collapse_all_action.triggered.connect(self.__parent.collapseAll)
-
-        self.addSeparator()
-
         self.__exclude_action = self.addAction(
             self.tr("Exclude selected mod(s) from migration")
         )
@@ -90,11 +77,8 @@ class ModlistMenu(Menu):
         )
         self.__open_in_explorer_action.triggered.connect(self.__parent.open_in_explorer)
 
-    def open(self) -> None:
-        """
-        Opens the context menu at the current cursor position.
-        """
-
+    @override
+    def open(self, expandable: bool = True) -> None:
         current_item: Optional[Mod] = self.__parent.get_current_item()
 
         if current_item is not None:
@@ -108,4 +92,4 @@ class ModlistMenu(Menu):
         self.__include_action.setVisible(current_item is not None)
         self.__open_in_explorer_action.setVisible(current_item is not None)
 
-        self.exec(QCursor.pos())
+        super().open(expandable)

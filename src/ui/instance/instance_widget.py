@@ -9,7 +9,6 @@ from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
-from PySide6.QtCore import QSize
 
 from .modlist_widget import ModlistWidget
 from .tools_widget import ToolsWidget
@@ -40,7 +39,6 @@ class InstanceWidget(TabWidget):
         IconProvider.bind_qta_icon(
             self.__tools_tab, lambda icon: self.setTabIcon(1, icon), "mdi6.tools"
         )
-        self.setIconSize(QSize(24, 24))
 
     def display_modinstance(self, instance: Instance) -> None:
         """

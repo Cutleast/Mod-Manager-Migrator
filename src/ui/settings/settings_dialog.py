@@ -119,7 +119,7 @@ class SettingsDialog(QDialog):
 
         self.__migration_settings_widget = MigrationSettings(self.__app_config_manager)
         self.__tab_widget.addTab(
-            self.__migration_settings_widget, self.tr("Migration settings")
+            self.__migration_settings_widget, self.tr("Migration Settings")
         )
 
     def __init_footer(self) -> None:

@@ -89,6 +89,7 @@ class MainWindow(ExtendedMainWindow):
 
     def __init_title_bar(self) -> None:
         self.__alert_button = AlertButton()
+        self.__alert_button.setProperty("transparent", True)
         self.titleBar().addWidget(self.__alert_button)
 
         self.__alerts_window = AlertWidget()
@@ -101,6 +102,7 @@ class MainWindow(ExtendedMainWindow):
             "",
             IconProvider.get_icon("ko-fi", set_colors=False),
         )
+        self.__ko_fi_button.setProperty("transparent", True)
         self.titleBar().addWidget(self.__ko_fi_button)
 
     def __init_main_widget(self) -> None:

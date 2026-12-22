@@ -8,7 +8,7 @@ from cutleast_core_lib.ui.widgets.search_bar import SearchBar
 from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.mod import Mod
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QLCDNumber, QTreeWidget, QTreeWidgetItem
+from PySide6.QtWidgets import QLabel, QTreeWidget, QTreeWidgetItem
 from pytestqt.qtbot import QtBot
 
 from tests.base_test import BaseTest
@@ -23,7 +23,7 @@ class TestModlistWidget(BaseTest):
     INSTANCE_NAME_LABEL: tuple[str, type[QLabel]] = ("instance_name_label", QLabel)
     """Identifier for accessing the private instance_name_label field."""
 
-    MODS_NUM_LABEL: tuple[str, type[QLCDNumber]] = ("mods_num_label", QLCDNumber)
+    MODS_NUM_LABEL: tuple[str, type[QLabel]] = ("mods_num_label", QLabel)
     """Identifier for accessing the private mods_num_label field."""
 
     SEARCH_BAR: tuple[str, type[SearchBar]] = ("search_bar", SearchBar)
@@ -60,7 +60,7 @@ class TestModlistWidget(BaseTest):
         instance_name_label: QLabel = Utils.get_private_field(
             widget, *TestModlistWidget.INSTANCE_NAME_LABEL
         )
-        mods_num_label: QLCDNumber = Utils.get_private_field(
+        mods_num_label: QLabel = Utils.get_private_field(
             widget, *TestModlistWidget.MODS_NUM_LABEL
         )
         search_bar: SearchBar = Utils.get_private_field(
@@ -75,7 +75,7 @@ class TestModlistWidget(BaseTest):
 
         # then
         assert instance_name_label.text() == ""
-        assert mods_num_label.value() == 0
+        assert mods_num_label.text() == str(0)
         assert search_bar.text() == ""
         assert tree_widget.topLevelItemCount() == 0
         assert modlist_tree_items == {}
@@ -91,7 +91,7 @@ class TestModlistWidget(BaseTest):
         instance_name_label: QLabel = Utils.get_private_field(
             widget, *TestModlistWidget.INSTANCE_NAME_LABEL
         )
-        mods_num_label: QLCDNumber = Utils.get_private_field(
+        mods_num_label: QLabel = Utils.get_private_field(
             widget, *TestModlistWidget.MODS_NUM_LABEL
         )
         tree_widget: QTreeWidget = Utils.get_private_field(
@@ -106,7 +106,7 @@ class TestModlistWidget(BaseTest):
 
         # then
         assert instance_name_label.text() == instance.display_name
-        assert mods_num_label.value() == len(instance.mods)
+        assert mods_num_label.text() == str(len(instance.mods))
         assert tree_widget.topLevelItemCount() == (
             len(list(filter(lambda m: m.mod_type == Mod.Type.Separator, instance.mods)))
             + 1  # Overwrite mod

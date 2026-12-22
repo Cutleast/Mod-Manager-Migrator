@@ -25,7 +25,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLCDNumber,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -42,7 +41,7 @@ class ModlistWidget(QWidget):
 
     __vlayout: QVBoxLayout
     __instance_name_label: QLabel
-    __mods_num_label: QLCDNumber
+    __mods_num_label: QLabel
     __search_bar: SearchBar
     __tree_widget: QTreeWidget
     __modlist_tree_items: dict[Mod, QTreeWidgetItem]
@@ -85,9 +84,8 @@ class ModlistWidget(QWidget):
         num_label.setProperty("subtitle", True)
         hlayout.addWidget(num_label)
 
-        self.__mods_num_label = QLCDNumber()
-        self.__mods_num_label.setDigitCount(4)
-        self.__mods_num_label.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
+        self.__mods_num_label = QLabel("0")
+        self.__mods_num_label.setProperty("subtitle", True)
         hlayout.addWidget(self.__mods_num_label)
 
     def __init_search_bar(self) -> None:
@@ -123,17 +121,21 @@ class ModlistWidget(QWidget):
     def __init_context_menu(self) -> None:
         self.__modlist_menu = ModlistMenu(self)
         self.__tree_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.__tree_widget.customContextMenuRequested.connect(self.__modlist_menu.open)
+        self.__tree_widget.customContextMenuRequested.connect(
+            lambda _: self.__modlist_menu.open()
+        )
 
     def __init_footer(self) -> None:
         hlayout = QHBoxLayout()
         self.__vlayout.addLayout(hlayout)
 
+        icon_size: int = ThemeManager.get().theme.metrics.icon
         icon_label = QLabel()
         IconProvider.bind_qta_icon(
             icon_label,
-            lambda icon: icon_label.setPixmap(icon.pixmap(16, 16)),
+            lambda icon: icon_label.setPixmap(icon.pixmap(icon_size, icon_size)),
             "mdi6.information",
+            color=IconProvider.Color.Secondary,
         )
         hlayout.addWidget(icon_label, stretch=0)
 
@@ -143,6 +145,7 @@ class ModlistWidget(QWidget):
                 " not. Mods in grey are disabled in the source instance."
             )
         )
+        hint_label.setProperty("secondary", True)
         hint_label.setWordWrap(True)
         hlayout.addWidget(hint_label, stretch=1)
 
@@ -186,15 +189,12 @@ class ModlistWidget(QWidget):
         ]
 
     def __update_num_label(self) -> None:
-        self.__mods_num_label.display(
-            len(
-                [
-                    i
-                    for i in self.__modlist_tree_items.values()
-                    if i.checkState(0) == Qt.CheckState.Checked and not i.isHidden()
-                ]
-            )
-        )
+        included_mods: list[QTreeWidgetItem] = [
+            i
+            for i in self.__modlist_tree_items.values()
+            if i.checkState(0) == Qt.CheckState.Checked and not i.isHidden()
+        ]
+        self.__mods_num_label.setText(str(len(included_mods)))
 
     def display_modinstance(self, instance: Instance) -> None:
         """
