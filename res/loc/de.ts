@@ -339,12 +339,12 @@
 <context>
     <name>InstanceWidget</name>
     <message>
-        <location filename="src/ui/instance/instance_widget.py" line="33"/>
+        <location filename="src/ui/instance/instance_widget.py" line="32"/>
         <source>Modlist</source>
         <translation>Modliste</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/instance_widget.py" line="39"/>
+        <location filename="src/ui/instance/instance_widget.py" line="38"/>
         <source>Tools</source>
         <translation>Tools</translation>
     </message>
@@ -413,32 +413,32 @@ Fortfahren auf eigene Gefahr!</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="src/ui/main_window.py" line="93"/>
+        <location filename="src/ui/main_window.py" line="96"/>
         <source>Current alerts</source>
         <translation>Aktuelle Meldungen</translation>
     </message>
     <message>
-        <location filename="src/ui/main_window.py" line="134"/>
+        <location filename="src/ui/main_window.py" line="138"/>
         <source>No Updates Available</source>
         <translation>Keine Updates verfügbar</translation>
     </message>
     <message>
-        <location filename="src/ui/main_window.py" line="135"/>
+        <location filename="src/ui/main_window.py" line="139"/>
         <source>There are no updates available.</source>
         <translation>Es sind keine Updates verfügbar.</translation>
     </message>
     <message>
-        <location filename="src/ui/main_window.py" line="144"/>
+        <location filename="src/ui/main_window.py" line="148"/>
         <source>About Qt</source>
         <translation>Über Qt</translation>
     </message>
     <message>
-        <location filename="src/ui/main_window.py" line="158"/>
+        <location filename="src/ui/main_window.py" line="162"/>
         <source>Path Limit Enabled</source>
         <translation>Pfadlängenbegrenzung ist aktiviert</translation>
     </message>
     <message>
-        <location filename="src/ui/main_window.py" line="160"/>
+        <location filename="src/ui/main_window.py" line="164"/>
         <source>The NTFS path length limit is enabled and paths longer than 255 characters will cause issues. Would you like to disable it (admin rights may be required)? A reboot is required for this to take effect.</source>
         <translation>Die NTFS Pfadlängenbegrenzung ist aktiviert und Pfade mit mehr als 255 Zeichen werden Fehler verursachen. Soll die Begrenzung deaktiviert werden (Administratorrechte könnten erforderlich sein)? Ein anschließender Neustart des Computers ist notwendig, damit die Begrenzung vollständig deaktiviert ist.</translation>
     </message>
@@ -533,7 +533,7 @@ Fortfahren auf eigene Gefahr!</translation>
     <name>MigrationSettings</name>
     <message>
         <location filename="src/ui/settings/migration_settings.py" line="51"/>
-        <source>Migration settings</source>
+        <source>Migration Settings</source>
         <translation>Migrationseinstellungen</translation>
     </message>
     <message>
@@ -631,68 +631,63 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
 <context>
     <name>MigratorWidget</name>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="104"/>
-        <location filename="src/ui/migrator/migrator_widget.py" line="184"/>
-        <source>Load selected instance...</source>
-        <translation>Ausgewählte Instanz laden...</translation>
-    </message>
-    <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="143"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="145"/>
         <source>Game:</source>
         <translation>Spiel:</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="151"/>
-        <source>Please select...</source>
-        <translation>Bitte auswählen...</translation>
-    </message>
-    <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="172"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="171"/>
         <source>Choose the source instance:</source>
         <translation>Quellinstanz auswählen:</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="203"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="202"/>
         <source>Configure the destination instance:</source>
         <translation>Zielinstanz konfigurieren:</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="218"/>
-        <source>Create new instance</source>
+        <location filename="src/ui/migrator/migrator_widget.py" line="106"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="183"/>
+        <source>Load Selected Instance...</source>
+        <translation>Ausgewählte Instanz laden...</translation>
+    </message>
+    <message>
+        <location filename="src/ui/migrator/migrator_widget.py" line="216"/>
+        <source>Create New Instance</source>
         <translation>Neue Instanz erstellen</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="229"/>
-        <source>Select existing instance</source>
-        <translation>Bestehende Instanz auswählen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="229"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="227"/>
         <source>(Experimental)</source>
         <translation>(Experimentell)</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="244"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="227"/>
+        <source>Select Existing Instance</source>
+        <translation>Bestehende Instanz auswählen</translation>
+    </message>
+    <message>
+        <location filename="src/ui/migrator/migrator_widget.py" line="242"/>
         <source>Migrate...</source>
         <translation>Migration starten...</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="289"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="287"/>
         <source>Could not find game directory!</source>
         <translation>Spielverzeichnis konnte nicht gefunden werden!</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="290"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="288"/>
         <source>Unable to find game directory. Please select it manually.</source>
         <translation>Das Spielverzeichnis konnte nicht gefunden werden. Bitte manuell auswählen.</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="296"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="294"/>
         <source>Select game directory</source>
         <translation>Spielverzeichnis auswählen</translation>
     </message>
     <message>
-        <location filename="src/ui/migrator/migrator_widget.py" line="310"/>
+        <location filename="src/ui/migrator/migrator_widget.py" line="308"/>
         <source>Instance loaded.</source>
         <translation>Instanz geladen.</translation>
     </message>
@@ -822,32 +817,22 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
 <context>
     <name>ModlistMenu</name>
     <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="42"/>
-        <source>Expand all</source>
-        <translation>Alle aufklappen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="48"/>
-        <source>Collapse all</source>
-        <translation>Alle einklappen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="59"/>
+        <location filename="src/ui/instance/modlist_menu.py" line="46"/>
         <source>Exclude selected mod(s) from migration</source>
         <translation>Ausgewählte Mod(s) von der Migration ausschließen</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="67"/>
+        <location filename="src/ui/instance/modlist_menu.py" line="54"/>
         <source>Include selected mod(s) in migration</source>
         <translation>Ausgewählte Mod(s) in die Migration einschließen</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="78"/>
+        <location filename="src/ui/instance/modlist_menu.py" line="65"/>
         <source>Open mod page on Nexus Mods...</source>
         <translation>Modseite auf Nexus Mods öffnen...</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_menu.py" line="85"/>
+        <location filename="src/ui/instance/modlist_menu.py" line="72"/>
         <source>Open in Explorer...</source>
         <translation>Im Explorer öffnen...</translation>
     </message>
@@ -855,32 +840,32 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
 <context>
     <name>ModlistWidget</name>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="84"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="83"/>
         <source>Included Mods:</source>
         <translation>Einbezogene Mods:</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="108"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="106"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="109"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="107"/>
         <source>Version</source>
         <translation>Version</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="110"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="108"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="111"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="109"/>
         <source>Priority</source>
         <translation>Priorität</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/modlist_widget.py" line="142"/>
+        <location filename="src/ui/instance/modlist_widget.py" line="144"/>
         <source>The checkboxes indicate whether a mod is migrated to the destination or not. Mods in grey are disabled in the source instance.</source>
         <translation>Die Häkchen geben an, ob eine Mod zum Ziel migriert wird oder nicht. Mods in grau sind in der Quellinstanz deaktiviert.</translation>
     </message>
@@ -1010,6 +995,11 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
         <translation>Mit * markierte Einstellungen erfordern einen Neustart, um wirksam zu werden.</translation>
     </message>
     <message>
+        <location filename="src/ui/settings/settings_dialog.py" line="122"/>
+        <source>Migration Settings</source>
+        <translation>Migrationseinstellungen</translation>
+    </message>
+    <message>
         <location filename="src/ui/settings/settings_dialog.py" line="142"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
@@ -1023,11 +1013,6 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
         <location filename="src/ui/settings/settings_dialog.py" line="118"/>
         <source>App Settings</source>
         <translation>App-Einstellungen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/settings/settings_dialog.py" line="122"/>
-        <source>Migration settings</source>
-        <translation>Migrationseinstellungen</translation>
     </message>
     <message>
         <location filename="src/ui/settings/settings_dialog.py" line="182"/>
@@ -1251,32 +1236,22 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
 <context>
     <name>ToolsMenu</name>
     <message>
-        <location filename="src/ui/instance/tools_menu.py" line="42"/>
-        <source>Expand all</source>
-        <translation>Alle aufklappen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/instance/tools_menu.py" line="48"/>
-        <source>Collapse all</source>
-        <translation>Alle einklappen</translation>
-    </message>
-    <message>
-        <location filename="src/ui/instance/tools_menu.py" line="62"/>
+        <location filename="src/ui/instance/tools_menu.py" line="51"/>
         <source>Include selected tool(s)</source>
         <translation>Ausgewählte(s) Tool(s) in Migration einschließen</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_menu.py" line="56"/>
+        <location filename="src/ui/instance/tools_menu.py" line="45"/>
         <source>Exclude selected tool(s)</source>
         <translation>Ausgewählte(s) Tool(s) von Migration ausschließen</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_menu.py" line="72"/>
+        <location filename="src/ui/instance/tools_menu.py" line="61"/>
         <source>Open mod page on Nexus Mods...</source>
         <translation>Modseite auf Nexus Mods öffnen...</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_menu.py" line="79"/>
+        <location filename="src/ui/instance/tools_menu.py" line="68"/>
         <source>Open in Explorer...</source>
         <translation>Im Explorer öffnen...</translation>
     </message>
@@ -1284,32 +1259,32 @@ Globale Instanzen verursachen Probleme mit portablen Instanzen und es wird empfo
 <context>
     <name>ToolsWidget</name>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="69"/>
+        <location filename="src/ui/instance/tools_widget.py" line="68"/>
         <source>Included Tools:</source>
         <translation>Einbezogene Tools:</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="90"/>
+        <location filename="src/ui/instance/tools_widget.py" line="88"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="91"/>
+        <location filename="src/ui/instance/tools_widget.py" line="89"/>
         <source>Mod</source>
         <translation>Mod</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="92"/>
+        <location filename="src/ui/instance/tools_widget.py" line="90"/>
         <source>Executable Path</source>
         <translation>Pfad zur Executable</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="93"/>
+        <location filename="src/ui/instance/tools_widget.py" line="91"/>
         <source>Arguments</source>
         <translation>Startargumente</translation>
     </message>
     <message>
-        <location filename="src/ui/instance/tools_widget.py" line="94"/>
+        <location filename="src/ui/instance/tools_widget.py" line="92"/>
         <source>Working Directory</source>
         <translation>Arbeitsverzeichnis</translation>
     </message>
