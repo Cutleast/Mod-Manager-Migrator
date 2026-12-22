@@ -57,6 +57,10 @@ ignore = [
     "UP047",  # New type-parameter syntax for generic functions (still incompatible with Nuitka, see https://github.com/Nuitka/Nuitka/issues/2930)
 ]
 
+[tool.ruff.lint.isort]
+# This module is generated and may not exist when Ruff runs
+known-first-party = ["resources_rc"]
+
 [tool.ruff.lint.per-file-ignores]
 "resources_rc.py" = ["D100", "D103"]
 
