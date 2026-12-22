@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLCDNumber,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -41,7 +42,7 @@ class ModlistWidget(QWidget):
 
     __vlayout: QVBoxLayout
     __instance_name_label: QLabel
-    __mods_num_label: QLabel
+    __mods_num_label: QLCDNumber
     __search_bar: SearchBar
     __tree_widget: QTreeWidget
     __modlist_tree_items: dict[Mod, QTreeWidgetItem]
@@ -84,8 +85,9 @@ class ModlistWidget(QWidget):
         num_label.setProperty("subtitle", True)
         hlayout.addWidget(num_label)
 
-        self.__mods_num_label = QLabel("0")
-        self.__mods_num_label.setProperty("subtitle", True)
+        self.__mods_num_label = QLCDNumber()
+        self.__mods_num_label.setDigitCount(4)
+        self.__mods_num_label.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
         hlayout.addWidget(self.__mods_num_label)
 
     def __init_search_bar(self) -> None:
@@ -194,7 +196,7 @@ class ModlistWidget(QWidget):
             for i in self.__modlist_tree_items.values()
             if i.checkState(0) == Qt.CheckState.Checked and not i.isHidden()
         ]
-        self.__mods_num_label.setText(str(len(included_mods)))
+        self.__mods_num_label.display(len(included_mods))
 
     def display_modinstance(self, instance: Instance) -> None:
         """

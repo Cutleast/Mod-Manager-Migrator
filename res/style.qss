@@ -4,6 +4,23 @@
  * Only contains what is specific to this app. Everything else is styled by the core-lib.
  */
 
+/* Branding: MMM uses its own font for headings */
+[title=true],
+[subtitle=true],
+QGroupBox {
+    font-family: 'Bebas Neue Book';
+    font-weight: 400;
+}
+[title=true] {
+    font-size: 32px;
+}
+[subtitle=true] {
+    font-size: 28px;
+}
+QGroupBox {
+    font-size: 22px;
+}
+
 /* Fit the menubar and the buttons into the native title bar */
 MenuBar {
     padding-left: 0px;

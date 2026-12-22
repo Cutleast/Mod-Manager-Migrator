@@ -59,6 +59,8 @@ class App(BaseApp, Singleton):
             initial_primary_color=self.app_config.accent_color,
             initial_ui_mode=self.app_config.ui_mode,
             qss_files=ThemeManager.CORE_RES_QSS_FILES + [":/style.qss"],
+            font_resources=ThemeManager.CORE_FONT_RESOURCES
+            + [":/fonts/BebasNeue Book.otf"],
         )
 
         GameService(read_resource(":/games.json"))

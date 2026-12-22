@@ -16,6 +16,9 @@
         <file>icons/SkyrimSE.ico</file>
         <file>icons/vortex.png</file>
 
+        <!-- Fonts -->
+        <file>fonts/BebasNeue Book.otf</file>
+
         <!-- Localisation Files -->
         <file>loc/de.qm</file>
         <file>loc/pt_BR.qm</file>

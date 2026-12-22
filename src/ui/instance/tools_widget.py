@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QLabel,
+    QLCDNumber,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -36,7 +37,7 @@ class ToolsWidget(QWidget):
 
     __vlayout: QVBoxLayout
     __search_bar: SearchBar
-    __tools_num_label: QLabel
+    __tools_num_label: QLCDNumber
     __tree_widget: QTreeWidget
     __tools_tree_items: dict[Tool, QTreeWidgetItem]
     __tools_menu: ToolsMenu
@@ -69,8 +70,9 @@ class ToolsWidget(QWidget):
         num_label.setProperty("subtitle", True)
         hlayout.addWidget(num_label)
 
-        self.__tools_num_label = QLabel("0")
-        self.__tools_num_label.setProperty("subtitle", True)
+        self.__tools_num_label = QLCDNumber()
+        self.__tools_num_label.setDigitCount(4)
+        self.__tools_num_label.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
         hlayout.addWidget(self.__tools_num_label)
 
     def __init_tree_widget(self) -> None:
@@ -111,7 +113,7 @@ class ToolsWidget(QWidget):
             for i in self.__tools_tree_items.values()
             if i.checkState(0) == Qt.CheckState.Checked and not i.isHidden()
         ]
-        self.__tools_num_label.setText(str(len(included_tools)))
+        self.__tools_num_label.display(len(included_tools))
 
     def __on_search(self, text: str, case_sensitive: bool) -> None:
         for item in iter_toplevel_items(self.__tree_widget):
@@ -141,7 +143,7 @@ class ToolsWidget(QWidget):
         """
 
         self.__instance = instance
-        self.__tools_num_label.setText(str(len(instance.tools)))
+        self.__tools_num_label.display(len(instance.tools))
 
         self.__tree_widget.clear()
         self.__tools_tree_items = {}
