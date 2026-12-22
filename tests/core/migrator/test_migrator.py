@@ -3,6 +3,7 @@ Copyright (c) Cutleast
 """
 
 from pathlib import Path
+from typing import Optional
 
 import pytest
 from base_test import BaseTest
@@ -15,16 +16,16 @@ from mod_manager_lib.core.instance.metadata import Metadata
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
 from mod_manager_lib.core.mod_manager.instance_info import InstanceInfo
-from mod_manager_lib.core.mod_manager.mod_manager_api import ModManagerApi
-from mod_manager_lib.core.mod_manager.modorganizer.mo2_instance_info import (
+from mod_manager_lib.core.mod_manager.mod_manager import ModManager
+from mod_manager_lib.core.mod_manager.modorganizer.api import ModOrganizer
+from mod_manager_lib.core.mod_manager.modorganizer.instance_info import (
     MO2InstanceInfo,
 )
-from mod_manager_lib.core.mod_manager.modorganizer.modorganizer import ModOrganizer
+from mod_manager_lib.core.mod_manager.vortex.api import Vortex
 from mod_manager_lib.core.mod_manager.vortex.exceptions import (
     OverwriteModNotSupportedError,
 )
 from mod_manager_lib.core.mod_manager.vortex.profile_info import ProfileInfo
-from mod_manager_lib.core.mod_manager.vortex.vortex import Vortex
 from pyfakefs.fake_filesystem import FakeFilesystem
 from setup.mock_plyvel import MockPlyvelDB
 
@@ -33,8 +34,9 @@ from core.migrator.exceptions import (
     NotEnoughSpaceError,
     SameModsLocationDiffManagerError,
 )
+from core.migrator.file_blacklist import FileBlacklist
 from core.migrator.migration_report import MigrationReport
-from core.migrator.migrator import FileBlacklist, Migrator
+from core.migrator.migrator import Migrator
 from core.utilities.filesystem import get_free_disk_space
 
 
@@ -376,9 +378,7 @@ class TestMigrator(BaseTest):
         # then
         self.assert_modlists_equal(migrated_instance.loadorder, src_instance.loadorder)
         self.assert_tools_equal(migrated_instance.tools, src_instance.tools)
-        self.assert_additional_files_equal(
-            vortex_profile_info, dst_info, vortex, vortex
-        )
+        self.assert_additional_files_equal(vortex_profile_info, dst_info, vortex, vortex)
 
     def test_not_enough_space_error(
         self,
@@ -646,7 +646,7 @@ class TestMigrator(BaseTest):
 
         # then
         assert len(migrated_instance.mods) == 5
-        assert list(map(lambda m: m.display_name, migrated_instance.mods)) == [
+        assert [m.display_name for m in migrated_instance.mods] == [
             "Test Mods",
             "(Part 2) Engine Fixes - skse64 Preloader and TBB Lib",
             "DIP",
@@ -658,8 +658,8 @@ class TestMigrator(BaseTest):
         self,
         modlist1: list[Mod],
         modlist2: list[Mod],
-        file_redirects1: dict[Mod, dict[Path, Path]] = {},
-        file_redirects2: dict[Mod, dict[Path, Path]] = {},
+        file_redirects1: Optional[dict[Mod, dict[Path, Path]]] = None,
+        file_redirects2: Optional[dict[Mod, dict[Path, Path]]] = None,
         check_files: bool = True,
         compare_metadata_instead_of_names: bool = False,
         exclude_separators: bool = False,
@@ -692,20 +692,12 @@ class TestMigrator(BaseTest):
         """
 
         if exclude_separators:
-            modlist1 = list(
-                filter(lambda m: m.mod_type != Mod.Type.Separator, modlist1)
-            )
-            modlist2 = list(
-                filter(lambda m: m.mod_type != Mod.Type.Separator, modlist2)
-            )
+            modlist1 = list(filter(lambda m: m.mod_type != Mod.Type.Separator, modlist1))
+            modlist2 = list(filter(lambda m: m.mod_type != Mod.Type.Separator, modlist2))
 
         if exclude_overwrite:
-            modlist1 = list(
-                filter(lambda m: m.mod_type != Mod.Type.Overwrite, modlist1)
-            )
-            modlist2 = list(
-                filter(lambda m: m.mod_type != Mod.Type.Overwrite, modlist2)
-            )
+            modlist1 = list(filter(lambda m: m.mod_type != Mod.Type.Overwrite, modlist1))
+            modlist2 = list(filter(lambda m: m.mod_type != Mod.Type.Overwrite, modlist2))
 
         if compare_metadata_instead_of_names:
             metadata1: list[Metadata] = [mod.metadata for mod in modlist1]
@@ -719,33 +711,37 @@ class TestMigrator(BaseTest):
             assert modnames1 == modnames2
 
         for mod1, mod2 in zip(modlist1, modlist2):
-            redirects1: dict[Path, Path] = file_redirects1.get(mod1, {})
-            redirects2: dict[Path, Path] = file_redirects2.get(mod2, {})
+            redirects1: dict[Path, Path] = (file_redirects1 or {}).get(mod1, {})
+            redirects2: dict[Path, Path] = (file_redirects2 or {}).get(mod2, {})
             assert mod1.metadata == mod2.metadata
             assert mod1.enabled == mod2.enabled
             assert mod1.mod_type == mod2.mod_type
             assert mod1.deploy_path == mod2.deploy_path
-            assert list(map(lambda m: m.metadata, mod1.mod_conflicts)) == list(
-                map(lambda m: m.metadata, mod2.mod_conflicts)
-            )
+            assert [m.metadata for m in mod1.mod_conflicts] == [
+                m.metadata for m in mod2.mod_conflicts
+            ]
             assert {f: m.metadata for f, m in mod1.file_conflicts.items()} == {
                 f: m.metadata for f, m in mod2.file_conflicts.items()
             }
             if check_files:
                 assert sorted(
                     filter(  # Do not check special files
-                        lambda f: str(f).lower() not in FileBlacklist.get_files()
-                        and str(f) not in mod1.file_conflicts
-                        and f not in redirects1
-                        and f not in redirects2,
+                        lambda f: (
+                            str(f).lower() not in FileBlacklist.get_files()
+                            and str(f) not in mod1.file_conflicts
+                            and f not in redirects1
+                            and f not in redirects2
+                        ),
                         mod1.files,
                     )
                 ) == sorted(
                     filter(  # Do not check special files
-                        lambda f: str(f).lower() not in FileBlacklist.get_files()
-                        and str(f) not in mod2.file_conflicts
-                        and f not in redirects2
-                        and f not in redirects1,
+                        lambda f: (
+                            str(f).lower() not in FileBlacklist.get_files()
+                            and str(f) not in mod2.file_conflicts
+                            and f not in redirects2
+                            and f not in redirects1
+                        ),
                         mod2.files,
                     )
                 )
@@ -770,9 +766,9 @@ class TestMigrator(BaseTest):
 
             assert toolnames1 == toolnames2
         else:
-            assert list(
-                sorted(tools1, key=lambda t: t.executable.name.lower())
-            ) == list(sorted(tools2, key=lambda t: t.executable.name.lower()))
+            assert sorted(tools1, key=lambda t: t.executable.name.lower()) == sorted(
+                tools2, key=lambda t: t.executable.name.lower()
+            )
 
         for tool1, tool2 in zip(tools1, tools2):
             assert tool1.executable == tool2.executable
@@ -790,8 +786,8 @@ class TestMigrator(BaseTest):
         self,
         src_info: I1,
         dst_info: I2,
-        src_mod_manager: ModManagerApi[I1],
-        dst_mod_manager: ModManagerApi[I2],
+        src_mod_manager: ModManager[I1],
+        dst_mod_manager: ModManager[I2],
     ) -> None:
         """
         Asserts that the additional files of two instances are equal.
@@ -816,7 +812,7 @@ class TestMigrator(BaseTest):
         assert source_files == destination_files
 
     def __get_file_redirects(
-        self, mods: list[Mod], src_mod_manager: ModManagerApi
+        self, mods: list[Mod], src_mod_manager: ModManager
     ) -> dict[Mod, dict[Path, Path]]:
         file_redirects: dict[Mod, dict[Path, Path]] = {}
         for mod in mods:

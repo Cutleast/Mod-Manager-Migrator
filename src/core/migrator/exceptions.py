@@ -14,6 +14,13 @@ class NotEnoughSpaceError(LocalizedException):
     """
 
     def __init__(self, disk: str, required_space: str, available_space: str) -> None:
+        """
+        Args:
+            disk (str): The destination disk.
+            required_space (str): The required space in a human-readable format.
+            available_space (str): The available space in a human-readable format.
+        """
+
         super().__init__(disk, required_space, available_space)
 
     @override
@@ -28,9 +35,6 @@ class SameSourceDestinationError(LocalizedException):
     """
     Exception when the source and destination are the same.
     """
-
-    def __init__(self) -> None:
-        super().__init__()
 
     @override
     def getLocalizedMessage(self) -> str:

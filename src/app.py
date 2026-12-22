@@ -9,18 +9,19 @@ from typing import Optional, cast, override
 
 from cutleast_core_lib.base_app import BaseApp
 from cutleast_core_lib.core.config.app_config import AppConfig as BaseAppConfig
+from cutleast_core_lib.core.config.manager import ConfigManager
 from cutleast_core_lib.core.utilities.env_resolver import resolve
+from cutleast_core_lib.core.utilities.localisation import detect_system_locale
 from cutleast_core_lib.core.utilities.qt_res_provider import read_resource
 from cutleast_core_lib.core.utilities.singleton import Singleton
+from cutleast_core_lib.ui.theme.manager import ThemeManager
+from cutleast_core_lib.ui.utilities.state_manager import WidgetStateManager
 from mod_manager_lib.core.game_service import GameService
-from PySide6.QtCore import QTranslator
+from PySide6.QtCore import QLocale, QTranslator
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QMainWindow
 
 from core.config.app_config import AppConfig
-from core.utilities.localisation import Language, detect_system_locale
 from ui.main_window import MainWindow
-from ui.utilities.theme_manager import ThemeManager
 
 
 class App(BaseApp, Singleton):
@@ -29,8 +30,9 @@ class App(BaseApp, Singleton):
     """
 
     APP_NAME: str = "Mod Manager Migrator"
-    APP_VERSION: str = "development"
+    APP_VERSION: str = "development"  # This gets replaced when building
 
+    @override
     def __init__(self, args: Namespace) -> None:
         Singleton.__init__(self)
         super().__init__(args)
@@ -43,17 +45,25 @@ class App(BaseApp, Singleton):
 
         super()._init()
 
-    @override
-    def _load_app_config(self) -> BaseAppConfig:
-        return AppConfig.load(self.config_path)
+        WidgetStateManager.get().register_geometry("main_window", self.main_window)
 
     @override
-    def _init_main_window(self) -> QMainWindow:
+    def _init_app_config_manager(self) -> ConfigManager[BaseAppConfig]:
+        return ConfigManager(AppConfig, self.config_path)
+
+    @override
+    def _init_main_window(self) -> MainWindow:
         self.__load_translation()
+        ThemeManager(
+            app=self,
+            initial_primary_color=self.app_config.accent_color,
+            initial_ui_mode=self.app_config.ui_mode,
+            qss_files=ThemeManager.CORE_RES_QSS_FILES + [":/style.qss"],
+        )
 
         GameService(read_resource(":/games.json"))
 
-        return MainWindow(cast(AppConfig, self.app_config))
+        return MainWindow(cast(ConfigManager[AppConfig], self.app_config_manager))
 
     def __load_translation(self) -> None:
         """
@@ -66,10 +76,11 @@ class App(BaseApp, Singleton):
         app_config: AppConfig = cast(AppConfig, self.app_config)
 
         language: str
-        if app_config.language == Language.System:
+        if app_config.language == AppConfig.AppLanguage.System:
             language = detect_system_locale() or "en_US"
         else:
             language = app_config.language.value
+            QLocale.setDefault(QLocale.Language[app_config.language.name])
 
         if language != "en_US":
             res_file: str = f":/loc/{language}.qm"
@@ -82,10 +93,10 @@ class App(BaseApp, Singleton):
                 self.log.info(f"Loaded localisation for {language}.")
 
     @override
-    def exec(self) -> int:
+    def exec(self, show_main_window: bool = True) -> int:
         self.__clean_old_data()
 
-        return super().exec()
+        return super().exec(show_main_window)
 
     def __clean_old_data(self) -> None:
         """
@@ -96,14 +107,6 @@ class App(BaseApp, Singleton):
         if old_data_path.is_dir():
             shutil.rmtree(old_data_path)
             self.log.info("Deleted old data folder.")
-
-    @override
-    def _get_theme_manager(self) -> ThemeManager:
-        return ThemeManager(
-            self.app_config.accent_color,
-            self.app_config.ui_mode,
-            [":/fonts/BebasNeue Book.otf"],
-        )
 
     @override
     @classmethod

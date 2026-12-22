@@ -2,12 +2,13 @@
 Copyright (c) Cutleast
 """
 
-import os
-from typing import Optional
+import webbrowser
+from typing import Optional, override
 
 from cutleast_core_lib.core.filesystem.utils import open_in_explorer
 from cutleast_core_lib.core.utilities.filter import matches_filter
 from cutleast_core_lib.core.utilities.scale import scale_value
+from cutleast_core_lib.ui.theme.manager import ThemeManager
 from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
 from cutleast_core_lib.ui.utilities.tree_widget import (
     iter_children,
@@ -31,8 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.instance.modlist_menu import ModlistMenu
-from ui.utilities.theme_manager import ThemeManager
+from .modlist_menu import ModlistMenu
 
 
 class ModlistWidget(QWidget):
@@ -45,16 +45,21 @@ class ModlistWidget(QWidget):
     __mods_num_label: QLCDNumber
     __search_bar: SearchBar
     __tree_widget: QTreeWidget
-    __modlist_tree_items: dict[Mod, QTreeWidgetItem] = {}
+    __modlist_tree_items: dict[Mod, QTreeWidgetItem]
     __modlist_menu: ModlistMenu
 
     __batch_changing: bool = False
     """Whether multiple items are being changed at once."""
 
+    @override
     def __init__(self) -> None:
         super().__init__()
 
+        self.__modlist_tree_items = {}
+
         self.__init_ui()
+
+        ThemeManager.get().theme_changed.connect(self.__on_theme_changed)
 
     def __init_ui(self) -> None:
         self.__vlayout = QVBoxLayout()
@@ -71,13 +76,13 @@ class ModlistWidget(QWidget):
         self.__vlayout.addLayout(hlayout)
 
         self.__instance_name_label = QLabel()
-        self.__instance_name_label.setObjectName("h2")
+        self.__instance_name_label.setProperty("title", True)
         hlayout.addWidget(self.__instance_name_label)
 
         hlayout.addStretch()
 
         num_label = QLabel(self.tr("Included Mods:"))
-        num_label.setObjectName("h3")
+        num_label.setProperty("subtitle", True)
         hlayout.addWidget(num_label)
 
         self.__mods_num_label = QLCDNumber()
@@ -125,8 +130,10 @@ class ModlistWidget(QWidget):
         self.__vlayout.addLayout(hlayout)
 
         icon_label = QLabel()
-        icon_label.setPixmap(
-            IconProvider.get_qta_icon("mdi6.information").pixmap(16, 16)
+        IconProvider.bind_qta_icon(
+            icon_label,
+            lambda icon: icon_label.setPixmap(icon.pixmap(16, 16)),
+            "mdi6.information",
         )
         hlayout.addWidget(icon_label, stretch=0)
 
@@ -154,10 +161,7 @@ class ModlistWidget(QWidget):
     def __item_activated(self, item: QTreeWidgetItem, column: int) -> None:
         current_item: Optional[Mod] = self.get_current_item()
 
-        if (
-            isinstance(current_item, Mod)
-            and current_item.mod_type != Mod.Type.Separator
-        ):
+        if isinstance(current_item, Mod) and current_item.mod_type != Mod.Type.Separator:
             open_in_explorer(current_item.path)
 
     def __item_changed(self, item: QTreeWidgetItem, column: int) -> None:
@@ -232,6 +236,23 @@ class ModlistWidget(QWidget):
 
         self.__update_num_label()
 
+    def __on_theme_changed(self) -> None:
+        self.__batch_changing = True
+
+        for mod, item in self.__modlist_tree_items.items():
+            if (
+                mod.mod_type == Mod.Type.Regular
+                and not mod.enabled
+                and not item.isDisabled()
+            ):
+                set_item_foreground(item, ModlistWidget._get_disabled_color())
+
+        self.__batch_changing = False
+
+    @staticmethod
+    def _get_disabled_color() -> QColor:
+        return QColor(ThemeManager.get().theme.resolve(IconProvider.Color.Secondary))
+
     @staticmethod
     def _create_separator_item(separator: Mod, index: int) -> QTreeWidgetItem:
         separator_item = QTreeWidgetItem(
@@ -248,9 +269,7 @@ class ModlistWidget(QWidget):
         font.setBold(True)
         font.setItalic(True)
         separator_item.setFont(0, font)
-        separator_item.setFlags(
-            separator_item.flags() | Qt.ItemFlag.ItemIsUserCheckable
-        )
+        separator_item.setFlags(separator_item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
         if separator.installed:
             separator_item.setCheckState(0, Qt.CheckState.Checked)
         else:
@@ -280,10 +299,8 @@ class ModlistWidget(QWidget):
             mod_item.setCheckState(0, Qt.CheckState.Checked)
 
             # render disabled mods with a muted color
-            if not mod.enabled and ThemeManager.has_instance():
-                set_item_foreground(
-                    mod_item, QColor(ThemeManager.get().get_theme().disabled_fg_color)
-                )
+            if not mod.enabled:
+                set_item_foreground(mod_item, ModlistWidget._get_disabled_color())
         else:
             mod_item.setCheckState(0, Qt.CheckState.Unchecked)
 
@@ -313,12 +330,24 @@ class ModlistWidget(QWidget):
         return mod_item
 
     def expandAll(self) -> None:
+        """
+        Expands all items.
+        """
+
         self.__tree_widget.expandAll()
 
     def collapseAll(self) -> None:
+        """
+        Collapses all items.
+        """
+
         self.__tree_widget.collapseAll()
 
     def include_selected(self) -> None:
+        """
+        Includes all selected mods in the migration.
+        """
+
         self.__batch_changing = True
 
         for item in self.__tree_widget.selectedItems():
@@ -329,6 +358,10 @@ class ModlistWidget(QWidget):
         self.__update_num_label()
 
     def exclude_selected(self) -> None:
+        """
+        Excludes all selected mods from the migration.
+        """
+
         self.__batch_changing = True
 
         for item in self.__tree_widget.selectedItems():
@@ -339,21 +372,36 @@ class ModlistWidget(QWidget):
         self.__update_num_label()
 
     def open_modpage(self) -> None:
+        """
+        Opens the Nexus Mods page of the current mod, if there is any.
+        """
+
         current_item: Optional[Mod] = self.get_current_item()
 
         if isinstance(current_item, Mod):
             url: Optional[str] = current_item.get_modpage_url()
 
             if url is not None:
-                os.startfile(url)
+                webbrowser.open(url)
 
     def open_in_explorer(self) -> None:
+        """
+        Opens the current mod in the Windows Explorer.
+        """
+
         current_item: Optional[Mod] = self.get_current_item()
 
         if current_item is not None:
-            os.startfile(current_item.path)
+            open_in_explorer(current_item.path)
 
     def get_current_item(self) -> Optional[Mod]:
+        """
+        Returns the mod that belongs to the current tree item.
+
+        Returns:
+            Optional[Mod]: The current mod or `None` if there is no current mod.
+        """
+
         items: dict[QTreeWidgetItem, Mod] = {
             item: mod for mod, item in self.__modlist_tree_items.items()
         }

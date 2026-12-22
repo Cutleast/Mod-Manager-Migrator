@@ -130,7 +130,7 @@ class TestModlistWidget(BaseTest):
 
         # when
         widget.display_modinstance(instance)
-        test_item: QTreeWidgetItem = list(modlist_tree_items.values())[0]
+        test_item: QTreeWidgetItem = next(iter(modlist_tree_items.values()))
 
         with qtbot.waitSignal(tree_widget.itemChanged):
             test_item.setCheckState(0, Qt.CheckState.Unchecked)

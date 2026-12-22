@@ -5,16 +5,18 @@ Copyright (c) Cutleast
 from pathlib import Path
 from typing import Optional, override
 
-import qtawesome as qta
 from cutleast_core_lib.ui.progress.dialog import ProgressDialog
+from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
 from cutleast_core_lib.ui.widgets.smooth_scroll_area import SmoothScrollArea
+from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from mod_manager_lib.core.exceptions import GameNotFoundError
 from mod_manager_lib.core.game import Game
 from mod_manager_lib.core.game_service import GameService
 from mod_manager_lib.core.instance.instance import Instance
+from mod_manager_lib.core.mod_manager.apis import ModManagerApi
 from mod_manager_lib.core.mod_manager.instance_info import InstanceInfo
 from mod_manager_lib.core.mod_manager.mod_manager import ModManager
-from mod_manager_lib.core.mod_manager.mod_manager_api import ModManagerApi
+from mod_manager_lib.core.mod_manager.service import ModManagerService
 from mod_manager_lib.ui.instance_creator.instance_creator_widget import (
     InstanceCreatorWidget,
 )
@@ -34,7 +36,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QTabBar,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -59,13 +60,13 @@ class MigratorWidget(SmoothScrollArea):
     __games: dict[str, Game]
     """Maps games to their names."""
 
-    __game_folders: dict[Game, Path] = {}
+    __game_folders: dict[Game, Path]
     """Maps games to their game folders."""
 
     __cur_game: Optional[Game] = None
     """Currently selected game."""
 
-    __cur_mod_manager: Optional[ModManager] = None
+    __cur_mod_manager: Optional[ModManagerApi] = None
     """Mod manager of the currently loaded source instance."""
 
     __cur_instance: Optional[Instance] = None
@@ -77,15 +78,21 @@ class MigratorWidget(SmoothScrollArea):
     __src_selector: InstanceSelectorWidget
     __load_src_button: QPushButton
 
-    __dst_instance_tab: QTabWidget
+    __dst_instance_tab: TabWidget
     __dst_selector: InstanceSelectorWidget
     __dst_creator: InstanceCreatorWidget
     __migrate_button: QPushButton
 
     def __init__(self, app_config: AppConfig) -> None:
+        """
+        Args:
+            app_config (AppConfig): The application config.
+        """
+
         super().__init__()
 
         self.app_config = app_config
+        self.__game_folders = {}
         self.__games = {
             game.display_name: game for game in GameService.get_supported_games()
         }
@@ -105,7 +112,6 @@ class MigratorWidget(SmoothScrollArea):
 
     def __init_ui(self) -> None:
         scroll_widget = QWidget()
-        scroll_widget.setObjectName("transparent")
         self.setWidget(scroll_widget)
 
         self.__vlayout = QVBoxLayout()
@@ -117,10 +123,11 @@ class MigratorWidget(SmoothScrollArea):
 
         arrow_down_icon = QLabel()
         arrow_down_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        arrow_down_icon.setPixmap(
-            qta.icon(
-                "mdi6.chevron-down", color=self.palette().text().color(), scale_factor=2
-            ).pixmap(96, 96)
+        IconProvider.bind_qta_icon(
+            arrow_down_icon,
+            lambda icon: arrow_down_icon.setPixmap(icon.pixmap(96, 96)),
+            "mdi6.chevron-down",
+            scale_factor=2,
         )
         self.__vlayout.addWidget(arrow_down_icon)
 
@@ -155,15 +162,15 @@ class MigratorWidget(SmoothScrollArea):
         self.__vlayout.addLayout(hlayout)
 
         icon_label = QLabel()
-        icon_label.setPixmap(
-            qta.icon(
-                "mdi6.database-export-outline", color=self.palette().text().color()
-            ).pixmap(42, 42)
+        IconProvider.bind_qta_icon(
+            icon_label,
+            lambda icon: icon_label.setPixmap(icon.pixmap(42, 42)),
+            "mdi6.database-export-outline",
         )
         hlayout.addWidget(icon_label)
 
         title_label = QLabel(self.tr("Choose the source instance:"))
-        title_label.setObjectName("h3")
+        title_label.setProperty("subtitle", True)
         hlayout.addWidget(title_label)
 
         self.__vlayout.addSpacing(15)
@@ -176,7 +183,7 @@ class MigratorWidget(SmoothScrollArea):
 
         self.__load_src_button = QPushButton(self.tr("Load selected instance..."))
         self.__load_src_button.setEnabled(False)
-        self.__load_src_button.setObjectName("primary")
+        self.__load_src_button.setProperty("primary", True)
         self.__load_src_button.clicked.connect(self.__load_src_instance)
         self.__vlayout.addWidget(self.__load_src_button)
 
@@ -186,22 +193,21 @@ class MigratorWidget(SmoothScrollArea):
         self.__vlayout.addLayout(hlayout)
 
         icon_label = QLabel()
-        icon_label.setPixmap(
-            qta.icon(
-                "mdi6.database-import-outline", color=self.palette().text().color()
-            ).pixmap(42, 42)
+        IconProvider.bind_qta_icon(
+            icon_label,
+            lambda icon: icon_label.setPixmap(icon.pixmap(42, 42)),
+            "mdi6.database-import-outline",
         )
         hlayout.addWidget(icon_label)
 
         title_label = QLabel(self.tr("Configure the destination instance:"))
         title_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        title_label.setObjectName("h3")
+        title_label.setProperty("subtitle", True)
         hlayout.addWidget(title_label)
         self.__vlayout.addSpacing(15)
 
-        self.__dst_instance_tab = QTabWidget()
+        self.__dst_instance_tab = TabWidget()
         self.__dst_instance_tab.tabBar().setExpanding(True)
-        self.__dst_instance_tab.setObjectName("centered_tab")
         self.__dst_instance_tab.setDisabled(True)
         self.__dst_instance_tab.tabBar().installEventFilter(self)
         self.__dst_instance_tab.setIconSize(QSize(24, 24))
@@ -211,9 +217,10 @@ class MigratorWidget(SmoothScrollArea):
         self.__dst_instance_tab.addTab(
             self.__dst_creator, self.tr("Create new instance")
         )
-        self.__dst_instance_tab.setTabIcon(
-            0,
-            qta.icon("mdi6.database-plus-outline", color=self.palette().text().color()),
+        IconProvider.bind_qta_icon(
+            self.__dst_creator,
+            lambda icon: self.__dst_instance_tab.setTabIcon(0, icon),
+            "mdi6.database-plus-outline",
         )
 
         self.__dst_selector = InstanceSelectorWidget()
@@ -221,11 +228,10 @@ class MigratorWidget(SmoothScrollArea):
             self.__dst_selector,
             self.tr("Select existing instance") + " " + self.tr("(Experimental)"),
         )
-        self.__dst_instance_tab.setTabIcon(
-            1,
-            qta.icon(
-                "mdi6.database-search-outline", color=self.palette().text().color()
-            ),
+        IconProvider.bind_qta_icon(
+            self.__dst_selector,
+            lambda icon: self.__dst_instance_tab.setTabIcon(1, icon),
+            "mdi6.database-search-outline",
         )
 
     def __on_dst_tab_change(self, index: int) -> None:
@@ -237,7 +243,7 @@ class MigratorWidget(SmoothScrollArea):
     def __init_footer(self) -> None:
         self.__migrate_button = QPushButton(self.tr("Migrate..."))
         self.__migrate_button.setEnabled(False)
-        self.__migrate_button.setObjectName("primary")
+        self.__migrate_button.setProperty("primary", True)
         self.__vlayout.addWidget(self.__migrate_button)
 
     def __on_game_select(self, value: str) -> None:
@@ -261,17 +267,19 @@ class MigratorWidget(SmoothScrollArea):
             raise ValueError("No instance selected.")
 
         self.__cur_mod_manager = instance_data.get_mod_manager()
-        mod_manager_api: ModManagerApi = self.__cur_mod_manager.get_api()
+        mod_manager: ModManager = ModManagerService.get_mod_manager(
+            self.__cur_mod_manager
+        )
 
         mod_instance: Instance
         try:
             mod_instance = ProgressDialog(
-                lambda pdialog: mod_manager_api.load_instance(
+                lambda pdisplay: mod_manager.load_instance(
                     instance_data=instance_data,
                     modname_limit=self.app_config.modname_limit,
                     file_blacklist=FileBlacklist.get_files(),
                     game_folder=self.__game_folders.get(game),
-                    update_callback=pdialog.updateMainProgress,
+                    update_callback=pdisplay.updateMainProgress,
                 ),
                 QApplication.activeModalWidget(),
             ).run()
@@ -317,12 +325,12 @@ class MigratorWidget(SmoothScrollArea):
 
         return self.__cur_game
 
-    def get_src_mod_manager(self) -> Optional[ModManager]:
+    def get_src_mod_manager(self) -> Optional[ModManagerApi]:
         """
         Returns the mod manager of the selected source instance.
 
         Returns:
-            Optional[ModManager]: The mod manager
+            Optional[ModManagerApi]: The mod manager
         """
 
         return self.__cur_mod_manager
@@ -347,12 +355,12 @@ class MigratorWidget(SmoothScrollArea):
 
         return self.__cur_instance
 
-    def get_dst_mod_manager(self) -> Optional[ModManager]:
+    def get_dst_mod_manager(self) -> Optional[ModManagerApi]:
         """
         Returns the mod manager of the selected or configured destination instance.
 
         Returns:
-            Optional[ModManager]: The mod manager
+            Optional[ModManagerApi]: The mod manager
         """
 
         if self.__dst_instance_tab.currentWidget() is self.__dst_creator:

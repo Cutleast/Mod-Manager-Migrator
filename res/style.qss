@@ -1,12 +1,31 @@
-/* Headings */
-#h1,
-#h2,
-#h3,
-#title,
-QGroupBox {
-    font-family: 'Bebas Neue Book';
+/* About Dialog */
+AboutDialog [title=true] {
+    font-weight: 300;
 }
 
-QTreeView::item:selected {
-    color: @primary_fg_color;
+/* Menubar */
+MenuBar {
+    background-color: ${colors.bg_base};
+    padding-left: 0px;
+}
+MenuBar::item {
+    background-color: ${colors.bg_base};
+}
+
+/* Titlebar buttons */
+MainWindow > TitleBar > QPushButton {
+    background-color: transparent;
+    border: none;
+    padding: ${metrics.spacing_xs} ${metrics.spacing_s};
+}
+
+/* Main Statusbar */
+QStatusBar {
+    background-color: ${meta.window_bg};
+    border-top: ${metrics.border_width} solid ${colors.border};
+    border-radius: 0px;
+}
+
+QStatusBar QAbstractButton {
+    padding: ${metrics.spacing_xs};
 }

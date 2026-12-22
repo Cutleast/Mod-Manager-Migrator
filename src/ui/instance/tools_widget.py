@@ -4,7 +4,7 @@ Copyright (c) Cutleast
 
 import webbrowser
 from pathlib import Path
-from typing import Optional
+from typing import Optional, override
 
 from cutleast_core_lib.core.filesystem.utils import open_in_explorer
 from cutleast_core_lib.core.utilities.filter import matches_filter
@@ -42,8 +42,11 @@ class ToolsWidget(QWidget):
     __tools_tree_items: dict[Tool, QTreeWidgetItem]
     __tools_menu: ToolsMenu
 
+    @override
     def __init__(self) -> None:
         super().__init__()
+
+        self.__tools_tree_items = {}
 
         self.__init_ui()
 
@@ -64,7 +67,7 @@ class ToolsWidget(QWidget):
         hlayout.addWidget(self.__search_bar)
 
         num_label = QLabel(self.tr("Included Tools:"))
-        num_label.setObjectName("h3")
+        num_label.setProperty("subtitle", True)
         hlayout.addWidget(num_label)
 
         self.__tools_num_label = QLCDNumber()
@@ -200,12 +203,24 @@ class ToolsWidget(QWidget):
         ]
 
     def expandAll(self) -> None:
+        """
+        Expands all items.
+        """
+
         self.__tree_widget.expandAll()
 
     def collapseAll(self) -> None:
+        """
+        Collapses all items.
+        """
+
         self.__tree_widget.collapseAll()
 
     def check_selected(self) -> None:
+        """
+        Checks all selected tools.
+        """
+
         for item in self.__tree_widget.selectedItems():
             if (
                 Qt.ItemFlag.ItemIsUserCheckable in item.flags()
@@ -214,6 +229,10 @@ class ToolsWidget(QWidget):
                 item.setCheckState(0, Qt.CheckState.Checked)
 
     def uncheck_selected(self) -> None:
+        """
+        Unchecks all selected tools.
+        """
+
         for item in self.__tree_widget.selectedItems():
             if (
                 Qt.ItemFlag.ItemIsUserCheckable in item.flags()
@@ -222,6 +241,10 @@ class ToolsWidget(QWidget):
                 item.setCheckState(0, Qt.CheckState.Unchecked)
 
     def open_modpage(self) -> None:
+        """
+        Opens the Nexus Mods page of the current tool's mod, if there is any.
+        """
+
         current_item: Optional[Tool] = self.get_current_item()
 
         if isinstance(current_item, Tool) and current_item.mod is not None:
@@ -231,6 +254,10 @@ class ToolsWidget(QWidget):
                 webbrowser.open(url)
 
     def open_in_explorer(self) -> None:
+        """
+        Opens the current tool in the Windows Explorer.
+        """
+
         current_item: Optional[Tool] = self.get_current_item()
 
         if current_item is not None:
@@ -239,6 +266,13 @@ class ToolsWidget(QWidget):
             )
 
     def get_current_item(self) -> Optional[Tool]:
+        """
+        Returns the tool that belongs to the current tree item.
+
+        Returns:
+            Optional[Tool]: The current tool or `None` if there is no current tool.
+        """
+
         items: dict[QTreeWidgetItem, Tool] = {
             item: mod for mod, item in self.__tools_tree_items.items()
         }

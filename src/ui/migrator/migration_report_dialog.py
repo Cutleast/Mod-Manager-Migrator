@@ -5,6 +5,7 @@ Copyright (c) Cutleast
 from typing import Optional
 
 from cutleast_core_lib.core.utilities.exceptions import format_exception
+from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
@@ -12,7 +13,6 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QSplitter,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -28,7 +28,7 @@ class MigrationReportDialog(QDialog):
     __report: MigrationReport
 
     __vlayout: QVBoxLayout
-    __tab_widget: QTabWidget
+    __tab_widget: TabWidget
 
     class ReportTab(QSplitter):
         """
@@ -41,6 +41,12 @@ class MigrationReportDialog(QDialog):
         __error_text_box: QPlainTextEdit
 
         def __init__(self, parent: Optional[QWidget], errors: dict[str, str]) -> None:
+            """
+            Args:
+                parent (Optional[QWidget]): Parent widget.
+                errors (dict[str, str]): Map of display names and error messages.
+            """
+
             super().__init__(parent)
 
             self.__errors = errors
@@ -66,7 +72,7 @@ class MigrationReportDialog(QDialog):
         def __init_error_text_box(self) -> None:
             self.__error_text_box = QPlainTextEdit()
             self.__error_text_box.setReadOnly(True)
-            self.__error_text_box.setObjectName("monospace")
+            self.__error_text_box.setProperty("monospace", True)
             self.addWidget(self.__error_text_box)
 
         def __init_errors(self) -> None:
@@ -83,6 +89,12 @@ class MigrationReportDialog(QDialog):
     def __init__(
         self, report: MigrationReport, parent: Optional[QWidget] = None
     ) -> None:
+        """
+        Args:
+            report (MigrationReport): The report to display.
+            parent (Optional[QWidget], optional): Parent widget. Defaults to None.
+        """
+
         super().__init__(parent)
 
         self.__report = report
@@ -103,9 +115,8 @@ class MigrationReportDialog(QDialog):
         self.__vlayout = QVBoxLayout()
         self.setLayout(self.__vlayout)
 
-        self.__tab_widget = QTabWidget()
+        self.__tab_widget = TabWidget()
         self.__tab_widget.tabBar().setExpanding(True)
-        self.__tab_widget.setObjectName("centered_tab")
         self.__vlayout.addWidget(self.__tab_widget)
 
         self.__init_mods_tab()

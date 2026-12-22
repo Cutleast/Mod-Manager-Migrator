@@ -7,21 +7,23 @@ from pathlib import Path
 from typing import Any, Optional, cast
 
 from cutleast_core_lib.core.multithreading.progress import ProgressUpdate
+from cutleast_core_lib.core.utilities.exceptions import TaskCancelledError
 from cutleast_core_lib.core.utilities.logger import Logger
 from cutleast_core_lib.core.utilities.scale import scale_value
-from cutleast_core_lib.ui.progress.dialog import ProgressDialog
+from cutleast_core_lib.ui.progress.display import ProgressDisplay
 from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
+from mod_manager_lib.core.mod_manager.apis import ModManagerApi
 from mod_manager_lib.core.mod_manager.exceptions import InstanceNotFoundError
 from mod_manager_lib.core.mod_manager.instance_info import InstanceInfo
 from mod_manager_lib.core.mod_manager.mod_manager import ModManager
-from mod_manager_lib.core.mod_manager.mod_manager_api import ModManagerApi
-from mod_manager_lib.core.mod_manager.modorganizer.mo2_instance_info import (
+from mod_manager_lib.core.mod_manager.modorganizer.api import ModOrganizer
+from mod_manager_lib.core.mod_manager.modorganizer.instance_info import (
     MO2InstanceInfo,
 )
-from mod_manager_lib.core.mod_manager.modorganizer.modorganizer import ModOrganizer
-from mod_manager_lib.core.mod_manager.vortex.vortex import Vortex
+from mod_manager_lib.core.mod_manager.service import ModManagerService
+from mod_manager_lib.core.mod_manager.vortex.api import Vortex
 from PySide6.QtCore import QObject
 
 from core.utilities.filesystem import get_free_disk_space
@@ -47,14 +49,14 @@ class Migrator(QObject):
         src_instance: Instance,
         src_info: S,
         dst_info: D,
-        src_mod_manager: ModManagerApi[S],
-        dst_mod_manager: ModManagerApi[D],
+        src_mod_manager: ModManager[S],
+        dst_mod_manager: ModManager[D],
         use_hardlinks: bool,
         replace: bool,
         modname_limit: int,
         activate_new_instance: bool,
         included_tools: list[Tool],
-        pdialog: Optional[ProgressDialog] = None,
+        pdisplay: Optional[ProgressDisplay] = None,
     ) -> MigrationReport:
         """
         Migrates an instance from one mod manager to another.
@@ -70,8 +72,8 @@ class Migrator(QObject):
             modname_limit (int): A character limit for mod names.
             activate_new_instance (bool): Whether to activate the new instance.
             included_tools (list[Tool]): A list of tools to migrate.
-            pdialog (Optional[ProgressDialog], optional):
-                Optional progress dialog. Defaults to None.
+            pdisplay (Optional[ProgressDisplay], optional):
+                Optional progress display. Defaults to None.
 
         Raises:
             GameNotFoundError:
@@ -80,6 +82,8 @@ class Migrator(QObject):
                 When the source and destination instances are the same.
             NotEnoughSpaceError:
                 When the destination disk has not enough space.
+            TaskCancelledError:
+                When the migration was cancelled by the user.
 
         Returns:
             MigrationReport: A report containing migration errors.
@@ -90,8 +94,8 @@ class Migrator(QObject):
 
         self.log.info(
             f"Migrating instance {src_info.display_name!r} from "
-            f"{src_mod_manager.get_display_name()} to "
-            f"{dst_mod_manager.get_display_name()}..."
+            f"{src_info.get_mod_manager()} to "
+            f"{dst_info.get_mod_manager()}..."
         )
 
         report = MigrationReport()
@@ -126,7 +130,7 @@ class Migrator(QObject):
 
         if (
             src_mods_path == dst_mods_path
-            and src_mod_manager.get_id() != dst_mod_manager.get_id()
+            and src_info.get_mod_manager() != dst_info.get_mod_manager()
         ):
             raise SameModsLocationDiffManagerError
 
@@ -144,8 +148,8 @@ class Migrator(QObject):
 
         # dst_mod_manager.prepare_migration(dst_info)
 
-        if pdialog is not None:
-            pdialog.updateMainProgress(
+        if pdisplay is not None:
+            pdisplay.updateMainProgress(
                 ProgressUpdate(
                     status_text=self.tr("Preparing destination instance..."),
                     value=0,
@@ -161,8 +165,8 @@ class Migrator(QObject):
                 modname_limit=modname_limit,
                 file_blacklist=blacklist,
                 update_callback=(
-                    (lambda payload: pdialog.updateProgress(1, payload))
-                    if pdialog is not None
+                    (lambda payload: pdisplay.updateProgress(1, payload))
+                    if pdisplay is not None
                     else None
                 ),
             )
@@ -172,8 +176,8 @@ class Migrator(QObject):
                 instance_data=dst_info,
                 game_folder=src_instance.game_folder,
                 update_callback=(
-                    (lambda payload: pdialog.updateProgress(1, payload))
-                    if pdialog is not None
+                    (lambda payload: pdisplay.updateProgress(1, payload))
+                    if pdisplay is not None
                     else None
                 ),
             )
@@ -186,8 +190,8 @@ class Migrator(QObject):
         self.log.info(f"Included mods: {len(included_mods)}")
 
         for m, mod in enumerate(included_mods):
-            if pdialog is not None:
-                pdialog.updateMainProgress(
+            if pdisplay is not None:
+                pdisplay.updateMainProgress(
                     ProgressUpdate(
                         status_text=(
                             self.tr("Migrating mods...")
@@ -198,7 +202,7 @@ class Migrator(QObject):
                     )
                 )
 
-                pdialog.updateProgress(1, ProgressUpdate(status_text=mod.display_name))
+                pdisplay.updateProgress(1, ProgressUpdate(status_text=mod.display_name))
 
             try:
                 if not dst_instance.is_mod_installed(mod) or replace:
@@ -211,15 +215,15 @@ class Migrator(QObject):
                         replace=replace,
                         blacklist=blacklist,
                         update_callback=(
-                            (lambda payload: pdialog.updateProgress(2, payload))
-                            if pdialog is not None
+                            (lambda payload: pdisplay.updateProgress(2, payload))
+                            if pdisplay is not None
                             else None
                         ),
                     )
                 else:
-                    self.log.info(
-                        f"Skipped already installed mod: {mod.display_name!r}"
-                    )
+                    self.log.info(f"Skipped already installed mod: {mod.display_name!r}")
+            except TaskCancelledError:
+                raise
             except Exception as ex:
                 self.log.error(
                     f"Failed to migrate mod {mod.display_name!r}: {ex}", exc_info=ex
@@ -227,8 +231,8 @@ class Migrator(QObject):
                 report.failed_mods[mod] = ex
 
         for t, tool in enumerate(included_tools):
-            if pdialog is not None:
-                pdialog.updateMainProgress(
+            if pdisplay is not None:
+                pdisplay.updateMainProgress(
                     ProgressUpdate(
                         status_text=(
                             self.tr("Migrating tools...")
@@ -239,7 +243,7 @@ class Migrator(QObject):
                     )
                 )
 
-                pdialog.updateProgress(1, ProgressUpdate(status_text=tool.display_name))
+                pdisplay.updateProgress(1, ProgressUpdate(status_text=tool.display_name))
 
             try:
                 dst_mod_manager.add_tool(
@@ -250,29 +254,29 @@ class Migrator(QObject):
                     replace=replace,
                     blacklist=blacklist,
                     update_callback=(
-                        (lambda payload: pdialog.updateProgress(2, payload))
-                        if pdialog is not None
+                        (lambda payload: pdisplay.updateProgress(2, payload))
+                        if pdisplay is not None
                         else None
                     ),
                 )
+            except TaskCancelledError:
+                raise
             except Exception as ex:
                 self.log.error(
                     f"Failed to migrate tool {tool.display_name!r}: {ex}", exc_info=ex
                 )
                 report.failed_tools[tool] = ex
 
-        if pdialog is not None:
-            pdialog.updateMainProgress(
+        if pdisplay is not None:
+            pdisplay.updateMainProgress(
                 ProgressUpdate(
                     status_text=self.tr("Migrating INI files..."), value=0, maximum=0
                 )
             )
-            pdialog.removeProgress(2)
+            pdisplay.removeProgress(2)
 
         try:
-            ini_files: list[Path] = src_mod_manager.get_ini_files(
-                src_instance, src_info
-            )
+            ini_files: list[Path] = src_mod_manager.get_ini_files(src_instance, src_info)
             dst_mod_manager.import_ini_files(
                 files=ini_files,
                 dst_instance_data=dst_info,
@@ -280,11 +284,13 @@ class Migrator(QObject):
                 use_hardlinks=use_hardlinks,
                 replace=replace,
                 update_callback=(
-                    (lambda payload: pdialog.updateProgress(1, payload))
-                    if pdialog is not None
+                    (lambda payload: pdisplay.updateProgress(1, payload))
+                    if pdisplay is not None
                     else None
                 ),
             )
+        except TaskCancelledError:
+            raise
         except Exception as ex:
             self.log.error(
                 f"Failed to migrate ini files from source to destination: {ex}",
@@ -292,8 +298,8 @@ class Migrator(QObject):
             )
             report.other_errors[self.tr("Failed to migrate INI files.")] = ex
 
-        if pdialog is not None:
-            pdialog.updateMainProgress(
+        if pdisplay is not None:
+            pdisplay.updateMainProgress(
                 ProgressUpdate(
                     status_text=self.tr("Migrating additional files..."),
                     value=0,
@@ -302,20 +308,20 @@ class Migrator(QObject):
             )
 
         try:
-            additional_files: list[Path] = src_mod_manager.get_additional_files(
-                src_info
-            )
+            additional_files: list[Path] = src_mod_manager.get_additional_files(src_info)
             dst_mod_manager.import_additional_files(
                 files=additional_files,
                 dst_instance_data=dst_info,
                 use_hardlinks=use_hardlinks,
                 replace=replace,
                 update_callback=(
-                    (lambda payload: pdialog.updateProgress(1, payload))
-                    if pdialog is not None
+                    (lambda payload: pdisplay.updateProgress(1, payload))
+                    if pdisplay is not None
                     else None
                 ),
             )
+        except TaskCancelledError:
+            raise
         except Exception as ex:
             self.log.error(
                 f"Failed to migrate additional files from source to destination: {ex}",
@@ -345,11 +351,14 @@ class Migrator(QObject):
 
         text: str = ""
 
-        if dst_instance_data.get_mod_manager() == ModManager.ModOrganizer:
+        if dst_instance_data.get_mod_manager() == ModManagerApi.ModOrganizer:
             migrated_instance_data: MO2InstanceInfo = cast(
                 MO2InstanceInfo, dst_instance_data
             )
-            mo2: ModOrganizer = cast(ModOrganizer, ModManager.ModOrganizer.get_api())
+            mo2: ModOrganizer = cast(
+                ModOrganizer,
+                ModManagerService.get_mod_manager(ModManagerApi.ModOrganizer),
+            )
 
             if migrated_instance_data.use_root_builder:
                 if migrated_instance_data.is_global:
@@ -386,9 +395,11 @@ class Migrator(QObject):
 
         if (
             dst_instance_data.get_mod_manager() != src_instance_data.get_mod_manager()
-            and src_instance_data.get_mod_manager() == ModManager.Vortex
+            and src_instance_data.get_mod_manager() == ModManagerApi.Vortex
         ):
-            vortex: Vortex = cast(Vortex, ModManager.Vortex.get_api())
+            vortex: Vortex = cast(
+                Vortex, ModManagerService.get_mod_manager(ModManagerApi.Vortex)
+            )
             if vortex.is_deployed(src_instance_data.game):
                 text += self.tr(
                     "Vortex is currently deployed to the game folder. It is strongly "

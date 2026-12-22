@@ -12,16 +12,18 @@ from cutleast_core_lib.ui.widgets.enum_placeholder_dropdown import (
     EnumPlaceholderDropdown,
 )
 from cutleast_core_lib.ui.widgets.placeholder_dropdown import PlaceholderDropdown
+from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from mod_manager_lib.core.game import Game
 from mod_manager_lib.core.game_service import GameService
 from mod_manager_lib.core.instance.instance import Instance
+from mod_manager_lib.core.mod_manager.apis import ModManagerApi
 from mod_manager_lib.core.mod_manager.instance_info import InstanceInfo
-from mod_manager_lib.core.mod_manager.mod_manager import ModManager
-from mod_manager_lib.core.mod_manager.modorganizer.mo2_instance_info import (
+from mod_manager_lib.core.mod_manager.modorganizer.instance_info import (
     MO2InstanceInfo,
 )
+from mod_manager_lib.core.mod_manager.service import ModManagerService
+from mod_manager_lib.core.mod_manager.vortex.api import Vortex
 from mod_manager_lib.core.mod_manager.vortex.profile_info import ProfileInfo
-from mod_manager_lib.core.mod_manager.vortex.vortex import Vortex
 from mod_manager_lib.ui.instance_creator.base_creator_widget import BaseCreatorWidget
 from mod_manager_lib.ui.instance_creator.instance_creator_widget import (
     InstanceCreatorWidget,
@@ -40,7 +42,7 @@ from mod_manager_lib.ui.instance_selector.vortex_selector_widget import (
     VortexSelectorWidget,
 )
 from pyfakefs.fake_filesystem import FakeFilesystem
-from PySide6.QtWidgets import QComboBox, QLineEdit, QPushButton, QTabWidget
+from PySide6.QtWidgets import QComboBox, QLineEdit, QPushButton
 from pytestqt.qtbot import QtBot
 from setup.mock_plyvel import MockPlyvelDB
 
@@ -63,16 +65,16 @@ class TestMigratorWidget(BaseTest):
     )
     """Identifier for accessing the private src_selector field."""
 
-    MOD_MANAGER_DROPDOWN: tuple[str, type[EnumPlaceholderDropdown[ModManager]]] = (
+    MOD_MANAGER_DROPDOWN: tuple[str, type[EnumPlaceholderDropdown[ModManagerApi]]] = (
         "mod_manager_dropdown",
-        EnumPlaceholderDropdown[ModManager],
+        EnumPlaceholderDropdown[ModManagerApi],
     )
     """
     Identifier for accessing the private mod_manager_dropdown field of InstanceSelector
     and InstanceCreator.
     """
 
-    MOD_MANAGER_SELECTORS: tuple[str, type[dict[ModManager, BaseSelectorWidget]]] = (
+    MOD_MANAGER_SELECTORS: tuple[str, type[dict[ModManagerApi, BaseSelectorWidget]]] = (
         "mod_managers",
         dict,
     )
@@ -81,7 +83,7 @@ class TestMigratorWidget(BaseTest):
     LOAD_SRC_BUTTON: tuple[str, type[QPushButton]] = ("load_src_button", QPushButton)
     """Identifier for accessing the private load_src_button field."""
 
-    DST_INSTANCE_TAB: tuple[str, type[QTabWidget]] = ("dst_instance_tab", QTabWidget)
+    DST_INSTANCE_TAB: tuple[str, type[TabWidget]] = ("dst_instance_tab", TabWidget)
     """Identifier for accessing the private dst_instance_tab field."""
 
     DST_CREATOR: tuple[str, type[InstanceCreatorWidget]] = (
@@ -90,7 +92,7 @@ class TestMigratorWidget(BaseTest):
     )
     """Identifier for accessing the private dst_creator field."""
 
-    MOD_MANAGER_CREATORS: tuple[str, type[dict[ModManager, BaseCreatorWidget]]] = (
+    MOD_MANAGER_CREATORS: tuple[str, type[dict[ModManagerApi, BaseCreatorWidget]]] = (
         "mod_managers",
         dict,
     )
@@ -134,7 +136,7 @@ class TestMigratorWidget(BaseTest):
         load_src_button: QPushButton = Utils.get_private_field(
             widget, *TestMigratorWidget.LOAD_SRC_BUTTON
         )
-        dst_instance_tab: QTabWidget = Utils.get_private_field(
+        dst_instance_tab: TabWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.DST_INSTANCE_TAB
         )
         migrate_button: QPushButton = Utils.get_private_field(
@@ -174,12 +176,12 @@ class TestMigratorWidget(BaseTest):
         src_selector: InstanceSelectorWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.SRC_SELECTOR
         )
-        src_mod_manager_dropdown: EnumPlaceholderDropdown[ModManager] = (
+        src_mod_manager_dropdown: EnumPlaceholderDropdown[ModManagerApi] = (
             Utils.get_private_field(
                 src_selector, *TestMigratorWidget.MOD_MANAGER_DROPDOWN
             )
         )
-        src_mod_managers: dict[ModManager, BaseSelectorWidget] = (
+        src_mod_managers: dict[ModManagerApi, BaseSelectorWidget] = (
             Utils.get_private_field(
                 src_selector, *TestMigratorWidget.MOD_MANAGER_SELECTORS
             )
@@ -200,11 +202,11 @@ class TestMigratorWidget(BaseTest):
         assert not dst_creator.isEnabled()
 
         # when
-        src_mod_manager_dropdown.setCurrentValue(ModManager.ModOrganizer)
+        src_mod_manager_dropdown.setCurrentValue(ModManagerApi.ModOrganizer)
 
         # then
-        cur_mod_manager: Optional[ModManager] = src_selector.get_cur_mod_manager()
-        assert cur_mod_manager == ModManager.ModOrganizer
+        cur_mod_manager: Optional[ModManagerApi] = src_selector.get_cur_mod_manager()
+        assert cur_mod_manager == ModManagerApi.ModOrganizer
 
         # when
         mo2_selector_widget: BaseSelectorWidget = src_mod_managers[cur_mod_manager]
@@ -281,12 +283,14 @@ class TestMigratorWidget(BaseTest):
         src_mod_manager_dropdown: QComboBox = Utils.get_private_field(
             src_selector, *TestMigratorWidget.MOD_MANAGER_DROPDOWN
         )
-        src_mod_managers: dict[ModManager, BaseSelectorWidget] = (
+        src_mod_managers: dict[ModManagerApi, BaseSelectorWidget] = (
             Utils.get_private_field(
                 src_selector, *TestMigratorWidget.MOD_MANAGER_SELECTORS
             )
         )
-        vortex: Vortex = cast(Vortex, ModManager.Vortex.get_api())
+        vortex: Vortex = cast(
+            Vortex, ModManagerService.get_mod_manager(ModManagerApi.Vortex)
+        )
         vortex.db_path.mkdir(parents=True, exist_ok=True)
         load_src_button: QPushButton = Utils.get_private_field(
             widget, *TestMigratorWidget.LOAD_SRC_BUTTON
@@ -311,11 +315,11 @@ class TestMigratorWidget(BaseTest):
         assert src_mod_manager_dropdown.isEnabled()
 
         # when
-        src_mod_manager_dropdown.setCurrentText(Vortex.get_display_name())
+        src_mod_manager_dropdown.setCurrentText(ModManagerApi.Vortex.value)
 
         # then
-        cur_mod_manager: Optional[ModManager] = src_selector.get_cur_mod_manager()
-        assert cur_mod_manager == ModManager.Vortex
+        cur_mod_manager: Optional[ModManagerApi] = src_selector.get_cur_mod_manager()
+        assert cur_mod_manager == ModManagerApi.Vortex
 
         # when
         vortex_selector_widget: BaseSelectorWidget = src_mod_managers[cur_mod_manager]
@@ -371,21 +375,25 @@ class TestMigratorWidget(BaseTest):
         self.test_select_src_instance(widget, test_fs, instance, qtbot)
 
         # given
-        dst_instance_tab: QTabWidget = Utils.get_private_field(
+        dst_instance_tab: TabWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.DST_INSTANCE_TAB
         )
         dst_creator: InstanceCreatorWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.DST_CREATOR
         )
-        dst_mod_manager_dropdown: EnumPlaceholderDropdown[ModManager] = (
+        dst_mod_manager_dropdown: EnumPlaceholderDropdown[ModManagerApi] = (
             Utils.get_private_field(
                 dst_creator, *TestMigratorWidget.MOD_MANAGER_DROPDOWN
             )
         )
-        dst_mod_managers: dict[ModManager, BaseCreatorWidget] = Utils.get_private_field(
-            dst_creator, *TestMigratorWidget.MOD_MANAGER_CREATORS
+        dst_mod_managers: dict[ModManagerApi, BaseCreatorWidget] = (
+            Utils.get_private_field(
+                dst_creator, *TestMigratorWidget.MOD_MANAGER_CREATORS
+            )
         )
-        vortex: Vortex = cast(Vortex, ModManager.Vortex.get_api())
+        vortex: Vortex = cast(
+            Vortex, ModManagerService.get_mod_manager(ModManagerApi.Vortex)
+        )
         vortex.db_path.mkdir(parents=True, exist_ok=True)
         migrate_button: QPushButton = Utils.get_private_field(
             widget, *TestMigratorWidget.MIGRATE_BUTTON
@@ -397,13 +405,13 @@ class TestMigratorWidget(BaseTest):
         assert not migrate_button.isEnabled()
 
         # when
-        dst_mod_manager_dropdown.setCurrentValue(ModManager.Vortex)
+        dst_mod_manager_dropdown.setCurrentValue(ModManagerApi.Vortex)
 
         # then
-        assert dst_creator.get_selected_mod_manager() == ModManager.Vortex
+        assert dst_creator.get_selected_mod_manager() == ModManagerApi.Vortex
 
         # when
-        vortex_creator_widget: BaseCreatorWidget = dst_mod_managers[ModManager.Vortex]
+        vortex_creator_widget: BaseCreatorWidget = dst_mod_managers[ModManagerApi.Vortex]
 
         # then
         assert isinstance(vortex_creator_widget, VortexCreatorWidget)
@@ -445,7 +453,7 @@ class TestMigratorWidget(BaseTest):
 
         # given
         skyrimse: Game = GameService.get_game_by_id("skyrimse")
-        dst_instance_tab: QTabWidget = Utils.get_private_field(
+        dst_instance_tab: TabWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.DST_INSTANCE_TAB
         )
         dst_creator: InstanceCreatorWidget = Utils.get_private_field(
@@ -454,24 +462,26 @@ class TestMigratorWidget(BaseTest):
         dst_selector: InstanceSelectorWidget = Utils.get_private_field(
             widget, *TestMigratorWidget.DST_SELECTOR
         )
-        creator_mod_manager_dropdown: EnumPlaceholderDropdown[ModManager] = (
+        creator_mod_manager_dropdown: EnumPlaceholderDropdown[ModManagerApi] = (
             Utils.get_private_field(
                 dst_creator, *TestMigratorWidget.MOD_MANAGER_DROPDOWN
             )
         )
-        mod_manager_creators: dict[ModManager, BaseCreatorWidget] = (
+        mod_manager_creators: dict[ModManagerApi, BaseCreatorWidget] = (
             Utils.get_private_field(
                 dst_creator, *TestMigratorWidget.MOD_MANAGER_CREATORS
             )
         )
-        vortex: Vortex = cast(Vortex, ModManager.Vortex.get_api())
+        vortex: Vortex = cast(
+            Vortex, ModManagerService.get_mod_manager(ModManagerApi.Vortex)
+        )
         vortex.db_path.mkdir(parents=True, exist_ok=True)
-        selector_mod_manager_dropdown: EnumPlaceholderDropdown[ModManager] = (
+        selector_mod_manager_dropdown: EnumPlaceholderDropdown[ModManagerApi] = (
             Utils.get_private_field(
                 dst_selector, *TestMigratorWidget.MOD_MANAGER_DROPDOWN
             )
         )
-        mod_manager_selectors: dict[ModManager, BaseSelectorWidget] = (
+        mod_manager_selectors: dict[ModManagerApi, BaseSelectorWidget] = (
             Utils.get_private_field(
                 dst_selector, *TestMigratorWidget.MOD_MANAGER_SELECTORS
             )
@@ -496,9 +506,9 @@ class TestMigratorWidget(BaseTest):
         assert not migrate_button.isEnabled()
 
         # when
-        selector_mod_manager_dropdown.setCurrentValue(ModManager.Vortex)
+        selector_mod_manager_dropdown.setCurrentValue(ModManagerApi.Vortex)
         vortex_selector_widget: BaseSelectorWidget = mod_manager_selectors[
-            ModManager.Vortex
+            ModManagerApi.Vortex
         ]
 
         # then
@@ -528,14 +538,14 @@ class TestMigratorWidget(BaseTest):
 
         # when
         vortex_creator_widget: BaseCreatorWidget = mod_manager_creators[
-            ModManager.Vortex
+            ModManagerApi.Vortex
         ]
 
         # then
         assert isinstance(vortex_creator_widget, VortexCreatorWidget)
 
         # when
-        creator_mod_manager_dropdown.setCurrentText(Vortex.get_display_name())
+        creator_mod_manager_dropdown.setCurrentText(ModManagerApi.Vortex.value)
         Utils.get_private_field(
             vortex_creator_widget, "profile_name_entry", QLineEdit
         ).setText("test")

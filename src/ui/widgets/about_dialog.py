@@ -2,8 +2,9 @@
 Copyright (c) Cutleast
 """
 
+from typing import Optional
+
 from cutleast_core_lib.ui.widgets.about_dialog import AboutDialog as BaseAboutDialog
-from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 
 
@@ -14,13 +15,18 @@ class AboutDialog(BaseAboutDialog):
 
     def __init__(
         self,
-        app_name: str,
-        app_version: str,
-        app_icon: QIcon,
         app_license: str,
         licenses: dict[str, str],
-        parent: QWidget | None = None,
+        parent: Optional[QWidget] = None,
     ) -> None:
+        """
+        Args:
+            app_license (str): Name of the app's license.
+            licenses (dict[str, str]):
+                Dictionary of used libraries and URL to their license.
+            parent (Optional[QWidget], optional): Parent widget. Defaults to None.
+        """
+
         text: str = QApplication.translate(
             "AboutDialog",
             "Created by Cutleast (<a href='https://www.nexusmods.com/users/65733731'>"
@@ -36,8 +42,6 @@ class AboutDialog(BaseAboutDialog):
             "AboutDialog", "<<Put your translator information here.>>"
         )
         if translator_info != "<<Put your translator information here.>>":
-            text += "\n\n" + translator_info
+            text += "<br><br>" + translator_info
 
-        super().__init__(
-            app_name, app_version, app_icon, app_license, licenses, text, parent
-        )
+        super().__init__(app_license, licenses, text, parent)

@@ -5,8 +5,9 @@ Copyright (c) Cutleast
 import sys
 from argparse import ArgumentParser, Namespace
 
-from app import App
 from resources_rc import qt_resource_data as qt_resource_data
+
+from app import App
 
 
 def __init_argparser() -> ArgumentParser:

@@ -7,11 +7,13 @@ import logging
 import os
 import shutil
 import tempfile
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator, Optional, override
+from typing import Optional, override
 from unittest.mock import MagicMock
 
 import pytest
+from cutleast_core_lib.core.config.manager import ConfigManager
 from cutleast_core_lib.core.utilities.env_resolver import resolve
 from cutleast_core_lib.core.utilities.qt_res_provider import read_resource
 from cutleast_core_lib.test.base_test import BaseTest as CoreBaseTest
@@ -21,13 +23,14 @@ from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.metadata import Metadata
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
-from mod_manager_lib.core.mod_manager.modorganizer.mo2_instance_info import (
+from mod_manager_lib.core.mod_manager.modorganizer.api import ModOrganizer
+from mod_manager_lib.core.mod_manager.modorganizer.instance_info import (
     MO2InstanceInfo,
 )
-from mod_manager_lib.core.mod_manager.modorganizer.modorganizer import ModOrganizer
 from mod_manager_lib.core.mod_manager.vortex.leveldb import LevelDB
 from mod_manager_lib.core.mod_manager.vortex.profile_info import ProfileInfo
 from pyfakefs.fake_filesystem import FakeFilesystem
+from PySide6.QtWidgets import QApplication
 from pytest_mock import MockerFixture
 from setup.mock_plyvel import MockPlyvelDB
 
@@ -41,8 +44,10 @@ class BaseTest(CoreBaseTest):
     Base class for all tests.
     """
 
+    log: logging.Logger = logging.getLogger("BaseTest")
+
     @pytest.fixture
-    def tmp_folder(self) -> Generator[Path, None, None]:
+    def tmp_folder(self) -> Generator[Path]:
         """
         Creates and returns a temporary folder.
 
@@ -57,7 +62,20 @@ class BaseTest(CoreBaseTest):
             yield Path(tmp_dir)
 
     @pytest.fixture
-    def app_config(self, data_folder: Path) -> AppConfig:
+    def app_config_manager(
+        self, data_folder: Path, qapp: QApplication
+    ) -> ConfigManager[AppConfig]:
+        """
+        Returns the application config manager for the tests.
+
+        Returns:
+            ConfigManager[AppConfig]: The application config manager.
+        """
+
+        return ConfigManager(AppConfig, data_folder / "config", qapp)
+
+    @pytest.fixture
+    def app_config(self, app_config_manager: ConfigManager[AppConfig]) -> AppConfig:
         """
         Returns the application config for the tests.
 
@@ -65,10 +83,10 @@ class BaseTest(CoreBaseTest):
             AppConfig: The application config.
         """
 
-        return AppConfig.load(data_folder / "config")
+        return app_config_manager.config
 
     @pytest.fixture(autouse=True)
-    def game_service(self) -> Generator[GameService, None, None]:
+    def game_service(self) -> Generator[GameService]:
         """
         Returns a game service instance for testing.
 
@@ -79,7 +97,7 @@ class BaseTest(CoreBaseTest):
         yield GameService(read_resource(":/games.json"))
 
         Utils.reset_singleton(GameService)
-        logging.debug("GameService singleton reset.")
+        self.log.debug("GameService singleton reset.")
 
     @pytest.fixture
     def test_fs(self, data_folder: Path, test_fs: FakeFilesystem) -> FakeFilesystem:
@@ -248,7 +266,7 @@ class BaseTest(CoreBaseTest):
 
         try:
             mod: Mod = next(
-                (mod for mod in mod_instance.mods if mod.display_name == mod_name)
+                mod for mod in mod_instance.mods if mod.display_name == mod_name
             )
         except StopIteration:
             raise ValueError(f"No mod with name {mod_name} found in mod instance.")
@@ -272,7 +290,7 @@ class BaseTest(CoreBaseTest):
 
         try:
             tool: Tool = next(
-                (tool for tool in mod_instance.tools if tool.display_name == tool_name)
+                tool for tool in mod_instance.tools if tool.display_name == tool_name
             )
         except StopIteration:
             raise ValueError(f"No tool with name {tool_name} found in mod instance.")
@@ -282,13 +300,13 @@ class BaseTest(CoreBaseTest):
     @pytest.fixture
     def ready_vortex_db(
         self, mocker: MockerFixture, ready_state_v2_json: Path
-    ) -> Generator[MockPlyvelDB, None, None]:
+    ) -> Generator[MockPlyvelDB]:
         """
-        Pytest fixture to mock the plyvel.DB classand redirect it to use a sample
+        Pytest fixture to mock the plyvel_next.DB classand redirect it to use a sample
         JSON file.
 
         Yields:
-            Generator[MockPlyvelDB]: The mocked plyvel.DB instance
+            Generator[MockPlyvelDB]: The mocked plyvel_next.DB instance
         """
 
         flat_data: dict[str, str] = LevelDB.flatten_nested_dict(
@@ -298,7 +316,7 @@ class BaseTest(CoreBaseTest):
             {k.encode(): v.encode() for k, v in flat_data.items()}
         )
 
-        magic: MagicMock = mocker.patch("plyvel.DB", return_value=mock_instance)
+        magic: MagicMock = mocker.patch("plyvel_next.DB", return_value=mock_instance)
 
         yield mock_instance
 
@@ -307,13 +325,13 @@ class BaseTest(CoreBaseTest):
     @pytest.fixture
     def empty_vortex_db(
         self, mocker: MockerFixture, empty_state_v2_json: Path
-    ) -> Generator[MockPlyvelDB, None, None]:
+    ) -> Generator[MockPlyvelDB]:
         """
-        Pytest fixture to mock the plyvel.DB class and redirect it to use an empty
+        Pytest fixture to mock the plyvel_next.DB class and redirect it to use an empty
         database.
 
         Yields:
-            Generator[MockPlyvelDB]: The mocked plyvel.DB instance
+            Generator[MockPlyvelDB]: The mocked plyvel_next.DB instance
         """
 
         flat_data: dict[str, str] = LevelDB.flatten_nested_dict(
@@ -323,7 +341,7 @@ class BaseTest(CoreBaseTest):
             {k.encode(): v.encode() for k, v in flat_data.items()}
         )
 
-        magic: MagicMock = mocker.patch("plyvel.DB", return_value=mock_instance)
+        magic: MagicMock = mocker.patch("plyvel_next.DB", return_value=mock_instance)
 
         yield mock_instance
 
@@ -332,13 +350,13 @@ class BaseTest(CoreBaseTest):
     @pytest.fixture
     def full_vortex_db(
         self, mocker: MockerFixture, full_state_v2_json: Path
-    ) -> Generator[MockPlyvelDB, None, None]:
+    ) -> Generator[MockPlyvelDB]:
         """
-        Pytest fixture to mock the plyvel.DB class and redirect it to use the
+        Pytest fixture to mock the plyvel_next.DB class and redirect it to use the
         database with the test instance.
 
         Yields:
-            Generator[MockPlyvelDB]: The mocked plyvel.DB instance
+            Generator[MockPlyvelDB]: The mocked plyvel_next.DB instance
         """
 
         flat_data: dict[str, str] = LevelDB.flatten_nested_dict(
@@ -348,14 +366,14 @@ class BaseTest(CoreBaseTest):
             {k.encode(): v.encode() for k, v in flat_data.items()}
         )
 
-        magic: MagicMock = mocker.patch("plyvel.DB", return_value=mock_instance)
+        magic: MagicMock = mocker.patch("plyvel_next.DB", return_value=mock_instance)
 
         yield mock_instance
 
         mocker.stop(magic)
 
     @pytest.fixture
-    def ready_state_v2_json(self) -> Generator[Path, None, None]:
+    def ready_state_v2_json(self) -> Generator[Path]:
         """
         Fixture to return a path to a sample JSON file within a temp folder resembling
         a Vortex database ready for a migration.
@@ -372,7 +390,7 @@ class BaseTest(CoreBaseTest):
             yield dst
 
     @pytest.fixture
-    def empty_state_v2_json(self) -> Generator[Path, None, None]:
+    def empty_state_v2_json(self) -> Generator[Path]:
         """
         Fixture to return a path to a sample JSON file within a temp folder resembling
         an empty Vortex database, right after its installation and first start up.
@@ -388,7 +406,7 @@ class BaseTest(CoreBaseTest):
             yield dst
 
     @pytest.fixture
-    def full_state_v2_json(self) -> Generator[Path, None, None]:
+    def full_state_v2_json(self) -> Generator[Path]:
         """
         Fixture to return a path to a sample JSON file within a temp folder resembling
         the full Vortex database after migrating the test instance.

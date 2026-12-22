@@ -2,26 +2,24 @@
 Copyright (c) Cutleast
 """
 
-from dataclasses import dataclass, field
-
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
+from pydantic import BaseModel
 
 
-@dataclass
-class MigrationReport:
+class MigrationReport(BaseModel, arbitrary_types_allowed=True):
     """
-    Class for a migration report.
+    Model for a migration report.
     Contains information about the failed mods, tools and other errors.
     """
 
-    failed_mods: dict[Mod, Exception] = field(default_factory=dict)
+    failed_mods: dict[Mod, Exception] = {}
     """Map of failed mods and their exceptions."""
 
-    failed_tools: dict[Tool, Exception] = field(default_factory=dict)
+    failed_tools: dict[Tool, Exception] = {}
     """Map of failed tools and their exceptions."""
 
-    other_errors: dict[str, Exception] = field(default_factory=dict)
+    other_errors: dict[str, Exception] = {}
     """Map of display name of errors and their exceptions."""
 
     @property

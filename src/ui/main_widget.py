@@ -8,18 +8,20 @@ from cutleast_core_lib.ui.progress.dialog import ProgressDialog
 from mod_manager_lib.core.game import Game
 from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.mod import Mod
+from mod_manager_lib.core.mod_manager.apis import ModManagerApi
 from mod_manager_lib.core.mod_manager.instance_info import InstanceInfo
 from mod_manager_lib.core.mod_manager.mod_manager import ModManager
-from mod_manager_lib.core.mod_manager.mod_manager_api import ModManagerApi
+from mod_manager_lib.core.mod_manager.service import ModManagerService
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox, QSplitter
 
 from core.config.app_config import AppConfig
 from core.migrator.migration_report import MigrationReport
 from core.migrator.migrator import Migrator
-from ui.instance.instance_widget import InstanceWidget
-from ui.migrator.migration_report_dialog import MigrationReportDialog
-from ui.migrator.migrator_widget import MigratorWidget
+
+from .instance.instance_widget import InstanceWidget
+from .migrator.migration_report_dialog import MigrationReportDialog
+from .migrator.migrator_widget import MigratorWidget
 
 
 class MainWidget(QSplitter):
@@ -33,6 +35,11 @@ class MainWidget(QSplitter):
     __instance_widget: InstanceWidget
 
     def __init__(self, app_config: AppConfig) -> None:
+        """
+        Args:
+            app_config (AppConfig): The application config.
+        """
+
         super().__init__()
 
         self.app_config = app_config
@@ -72,31 +79,25 @@ class MainWidget(QSplitter):
         if game is None:
             raise ValueError("No game selected!")
 
-        src_mod_manager: Optional[ModManager] = (
-            self.__migrator_widget.get_src_mod_manager()
-        )
+        src_api: Optional[ModManagerApi] = self.__migrator_widget.get_src_mod_manager()
 
-        dst_mod_manager: Optional[ModManager] = (
-            self.__migrator_widget.get_dst_mod_manager()
-        )
+        dst_api: Optional[ModManagerApi] = self.__migrator_widget.get_dst_mod_manager()
 
-        if src_mod_manager is None or dst_mod_manager is None:
+        if src_api is None or dst_api is None:
             raise ValueError("No mod manager selected!")
 
         dst_info: InstanceInfo = self.__migrator_widget.get_dst_instance_info(game)
 
         src_instance: Optional[Instance] = self.__migrator_widget.get_src_instance()
-        src_info: Optional[InstanceInfo] = (
-            self.__migrator_widget.get_src_instance_info()
-        )
+        src_info: Optional[InstanceInfo] = self.__migrator_widget.get_src_instance_info()
 
         if src_info is None or src_instance is None:
             raise ValueError("No source instance selected!")
 
-        src_mod_manager_api: ModManagerApi = src_mod_manager.get_api()
-        dst_mod_manager_api: ModManagerApi = dst_mod_manager.get_api()
+        src_mod_manager: ModManager = ModManagerService.get_mod_manager(src_api)
+        dst_mod_manager: ModManager = ModManagerService.get_mod_manager(dst_api)
 
-        if dst_mod_manager_api.is_instance_existing(dst_info):
+        if dst_mod_manager.is_instance_existing(dst_info):
             reply = QMessageBox.question(
                 QApplication.activeModalWidget(),
                 self.tr("Destination instance already exists!"),
@@ -112,25 +113,23 @@ class MainWidget(QSplitter):
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
-        MainWidget._apply_checked_mods(
-            src_instance, self.__instance_widget.checked_mods
-        )
+        MainWidget._apply_checked_mods(src_instance, self.__instance_widget.checked_mods)
 
         migrator = Migrator()
 
         report: MigrationReport = ProgressDialog(
-            lambda pdialog: migrator.migrate(
+            lambda pdisplay: migrator.migrate(
                 src_instance=src_instance,
                 src_info=src_info,
                 dst_info=dst_info,
-                src_mod_manager=src_mod_manager_api,
-                dst_mod_manager=dst_mod_manager_api,
+                src_mod_manager=src_mod_manager,
+                dst_mod_manager=dst_mod_manager,
                 use_hardlinks=self.app_config.use_hardlinks,
                 replace=self.app_config.replace_when_merge,
                 modname_limit=self.app_config.modname_limit,
                 activate_new_instance=self.app_config.activate_new_instance,
                 included_tools=self.__instance_widget.checked_tools,
-                pdialog=pdialog,
+                pdisplay=pdisplay,
             ),
             QApplication.activeModalWidget(),
         ).run()

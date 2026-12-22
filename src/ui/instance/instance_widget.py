@@ -2,18 +2,20 @@
 Copyright (c) Cutleast
 """
 
-import qtawesome as qta
+from typing import override
+
+from cutleast_core_lib.ui.utilities.icon_provider import IconProvider
+from cutleast_core_lib.ui.widgets.tab_widget import TabWidget
 from mod_manager_lib.core.instance.instance import Instance
 from mod_manager_lib.core.instance.mod import Mod
 from mod_manager_lib.core.instance.tool import Tool
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QTabWidget
 
 from .modlist_widget import ModlistWidget
 from .tools_widget import ToolsWidget
 
 
-class InstanceWidget(QTabWidget):
+class InstanceWidget(TabWidget):
     """
     A tab widget displaying two tabs: modlist and tools.
     """
@@ -21,23 +23,22 @@ class InstanceWidget(QTabWidget):
     __modlist_tab: ModlistWidget
     __tools_tab: ToolsWidget
 
+    @override
     def __init__(self) -> None:
         super().__init__()
-
-        self.tabBar().setDocumentMode(True)
 
         self.__modlist_tab = ModlistWidget()
         self.__tools_tab = ToolsWidget()
 
         self.addTab(self.__modlist_tab, self.tr("Modlist"))
-        self.setTabIcon(
-            0,
-            qta.icon("mdi6.format-list-checks", color=self.palette().text().color()),
+        IconProvider.bind_qta_icon(
+            self.__modlist_tab,
+            lambda icon: self.setTabIcon(0, icon),
+            "mdi6.format-list-checks",
         )
         self.addTab(self.__tools_tab, self.tr("Tools"))
-        self.setTabIcon(
-            1,
-            qta.icon("mdi6.tools", color=self.palette().text().color()),
+        IconProvider.bind_qta_icon(
+            self.__tools_tab, lambda icon: self.setTabIcon(1, icon), "mdi6.tools"
         )
         self.setIconSize(QSize(24, 24))
 

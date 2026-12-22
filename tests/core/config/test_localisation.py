@@ -2,17 +2,18 @@
 Copyright (c) Cutleast
 """
 
+from cutleast_core_lib.test.base_test import BaseTest
 from PySide6.QtCore import QTranslator
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
+from resources_rc import qt_resource_data as qt_resource_data
 
-from core.utilities.localisation import Language
-from tests.base_test import BaseTest
+from core.config.app_config import AppConfig
 
 
-class TestLocalisation(BaseTest):
+class TestAppLanguage(BaseTest):
     """
-    Tests `core.utilities.localisation`.
+    Tests `core.config.app_config.AppConfig.AppLanguage`.
     """
 
     def test_all_langs_can_be_loaded(self, qtbot: QtBot) -> None:
@@ -24,8 +25,8 @@ class TestLocalisation(BaseTest):
         # given
         qm_files: list[str] = [
             f":/loc/{lang.value}.qm"
-            for lang in Language
-            if lang not in [Language.System, Language.English]
+            for lang in AppConfig.AppLanguage
+            if lang not in [AppConfig.AppLanguage.System, AppConfig.AppLanguage.English]
         ]
         translator = QTranslator(QApplication.instance())
 
